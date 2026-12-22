@@ -16,7 +16,8 @@ class Pedido extends Model
 
     // Regras comerciais. O front espelha estes valores em cart.js (REGRAS),
     // mas quem decide é sempre o servidor.
-    public const TAXA_ENTREGA   = 5.00;
+    // Bairros atendidos e a taxa de cada um; fora deles o site não aceita pedidos.
+    public const BAIRROS        = ['Capoeiruçu' => 5.00, 'Centro' => 8.00, 'Vilinha' => 8.00];
     public const FRETE_GRATIS   = 60.00; // subtotal a partir do qual não há taxa
     public const PEDIDO_MINIMO  = 25.00; // sobre o subtotal, sem a taxa
     public const MAX_QUANTIDADE = 99;    // por item
@@ -45,10 +46,10 @@ class Pedido extends Model
         return implode(', ', $nomes) . ' ou ' . $ultimo;
     }
 
-    /** Taxa de entrega aplicável ao subtotal informado. */
-    public static function taxaEntrega(float $subtotal): float
+    /** Taxa de entrega para o subtotal e o bairro (que precisa existir em BAIRROS). */
+    public static function taxaEntrega(float $subtotal, string $bairro): float
     {
-        return $subtotal >= self::FRETE_GRATIS ? 0.0 : self::TAXA_ENTREGA;
+        return $subtotal >= self::FRETE_GRATIS ? 0.0 : self::BAIRROS[$bairro];
     }
 
     /**
@@ -121,6 +122,7 @@ class Pedido extends Model
             'taxa'            => round($total - $subtotal, 2),
             'total'           => $total,
             'itens'           => $itens,
+            'bairro'          => $pedido['bairro'],
             'forma_pagamento' => $pedido['forma_pagamento'],
             'troco_para'      => $pedido['troco_para'] !== null ? (float) $pedido['troco_para'] : null,
         ];
@@ -130,7 +132,7 @@ class Pedido extends Model
     public function listarParaPainel(): array
     {
         $pedidos = $this->db->query(
-            "SELECT id, nome_cliente, telefone, endereco, observacoes, total, forma_pagamento, troco_para, status,
+            "SELECT id, nome_cliente, telefone, endereco, bairro, observacoes, total, forma_pagamento, troco_para, status,
                     UNIX_TIMESTAMP(criado_em) AS criado_em
                FROM {$this->table}
               WHERE status NOT IN ('entregue', 'cancelado') OR criado_em >= CURDATE()

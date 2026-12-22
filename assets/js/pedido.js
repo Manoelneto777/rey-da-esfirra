@@ -16,6 +16,7 @@ const Pedido = (() => {
   const CAMPOS = {
     nome: "pedidoNome",
     telefone: "pedidoTelefone",
+    bairro: "pedidoBairro",
     endereco: "pedidoEndereco",
     pagamento: "pedidoPagamento",
     troco: "pedidoTroco",
@@ -45,6 +46,8 @@ const Pedido = (() => {
     Object.values(CAMPOS).forEach((id) => {
       document.getElementById(id)?.addEventListener("input", () => _marcarErro(id, ""));
     });
+
+    document.getElementById("pedidoBairro")?.addEventListener("change", _aplicarBairro);
 
     // O troco só faz sentido em dinheiro
     document.getElementById("pedidoPagamento")?.addEventListener("change", _alternarTroco);
@@ -76,7 +79,9 @@ const Pedido = (() => {
     }
 
     CartUI.fechar();
+    _preencherBairros();
     _renderizarResumo(itens);
+    Loja.atualizar().then(_preencherBairros);
     _mostrarSucesso(false);
     Camada.abrir(document.getElementById("modalOverlay"), {
       foco: document.getElementById("pedidoNome"),
@@ -96,6 +101,26 @@ const Pedido = (() => {
     document.getElementById("pedidoForm").hidden = sucesso;
     document.getElementById("pedidoSucesso").hidden = !sucesso;
     document.getElementById("modalTitulo").textContent = sucesso ? "Pedido recebido" : "Concluir Pedido";
+  }
+
+  // ── Bairro e taxa de entrega ────────────────────
+  /** Monta a lista de bairros sem perder o que já foi escolhido. */
+  function _preencherBairros() {
+    const campo = document.getElementById("pedidoBairro");
+    const escolhido = campo.value;
+    campo.replaceChildren(
+      new Option("Escolha o bairro", ""),
+      ...Object.entries(Loja.atual().bairros).map(([nome, taxa]) => new Option(`${nome} — ${brl(taxa)}`, nome)),
+    );
+    campo.value = escolhido;
+    if (campo.selectedIndex < 0) campo.value = "";
+    _aplicarBairro();
+  }
+
+  function _aplicarBairro() {
+    const bairro = document.getElementById("pedidoBairro").value;
+    Cart.definirTaxaBairro(Loja.atual().bairros[bairro] ?? null);
+    _renderizarResumo(Cart.getItens());
   }
 
   function _renderizarResumo(itens) {
@@ -130,7 +155,7 @@ const Pedido = (() => {
     lblTaxa.textContent = "Taxa de entrega";
     const valTaxa = document.createElement("strong");
     valTaxa.classList.toggle("gratis", taxa === 0);
-    valTaxa.textContent = taxa === 0 ? "Grátis 🎉" : brl(taxa);
+    valTaxa.textContent = taxa === 0 ? "Grátis 🎉" : taxa === null ? "escolha o bairro" : brl(taxa);
     rowTaxa.appendChild(lblTaxa);
     rowTaxa.appendChild(valTaxa);
     container.appendChild(rowTaxa);
@@ -139,9 +164,9 @@ const Pedido = (() => {
     const rowTotal = document.createElement("div");
     rowTotal.className = "resumo-total";
     const lblTotal = document.createElement("span");
-    lblTotal.textContent = "Total do pedido";
+    lblTotal.textContent = taxa === null ? "Total sem entrega" : "Total do pedido";
     const valTotal = document.createElement("span");
-    valTotal.textContent = brl(total + taxa);
+    valTotal.textContent = brl(total + (taxa ?? 0));
     rowTotal.appendChild(lblTotal);
     rowTotal.appendChild(valTotal);
     container.appendChild(rowTotal);
@@ -152,13 +177,14 @@ const Pedido = (() => {
     const nome = document.getElementById("pedidoNome")?.value.trim() ?? "";
     const telefone = document.getElementById("pedidoTelefone")?.value.trim() ?? "";
     const endereco = document.getElementById("pedidoEndereco")?.value.trim() ?? "";
+    const bairro = document.getElementById("pedidoBairro")?.value ?? "";
     const observacoes = document.getElementById("pedidoObs")?.value.trim() ?? "";
     const pagamento = _pagamentoEscolhido();
     const trocoTexto = pagamento === "dinheiro" ? document.getElementById("pedidoTroco").value.trim() : "";
     const troco = trocoTexto ? _lerValor(trocoTexto) : null;
 
     // Validação frontend: erro ao lado do campo e foco no primeiro inválido
-    const erros = _validar({ nome, telefone, endereco, pagamento, troco });
+    const erros = _validar({ nome, telefone, bairro, endereco, pagamento, troco });
     Object.entries(CAMPOS).forEach(([campo, id]) => _marcarErro(id, erros[campo] || ""));
     const primeiro = Object.keys(CAMPOS).find((campo) => erros[campo]);
     if (primeiro) {
@@ -177,6 +203,7 @@ const Pedido = (() => {
       nome_cliente: nome,
       telefone,
       endereco,
+      bairro,
       observacoes,
       itens: itens.map((i) => ({
         produto_id: i.produto_id,
@@ -210,7 +237,8 @@ const Pedido = (() => {
       if (erro.codigo === "loja_fechada") Loja.atualizar();
       if (erro.codigo === "total_mudou") {
         Cart.atualizarProdutos(await Api.getProdutos().catch(() => []));
-        _renderizarResumo(Cart.getItens());
+        await Loja.atualizar();
+        _preencherBairros();
         document.getElementById("resumoPedido")?.scrollIntoView({ block: "nearest" });
       }
       // TypeError = o fetch nem completou: não sabemos se o pedido chegou.
@@ -228,7 +256,7 @@ const Pedido = (() => {
   }
 
   // ── WhatsApp ────────────────────────────────────
-  function _linkWhatsApp({ pedido_id, nome, telefone, endereco, observacoes, itens, taxa, total, forma_pagamento, troco_para }) {
+  function _linkWhatsApp({ pedido_id, nome, telefone, endereco, bairro, observacoes, itens, taxa, total, forma_pagamento, troco_para }) {
     const linhasItens = itens
       .map(
         (i) =>
@@ -241,7 +269,7 @@ const Pedido = (() => {
       "",
       `👤 *Cliente:* ${nome}`,
       `📞 *Telefone:* ${telefone}`,
-      `📍 *Endereço:* ${endereco}`,
+      `📍 *Endereço:* ${endereco} — ${bairro}`,
       observacoes ? `📝 *Obs:* ${observacoes}` : null,
       "",
       "🛒 *Itens:*",
@@ -284,12 +312,13 @@ const Pedido = (() => {
     return ultimoEnvio.chave;
   }
 
-  function _validar({ nome, telefone, endereco, pagamento, troco }) {
+  function _validar({ nome, telefone, bairro, endereco, pagamento, troco }) {
     const erros = {};
     if (!nome) erros.nome = "Informe seu nome completo.";
     if (!telefone) erros.telefone = "Informe seu WhatsApp.";
     else if (telefone.replace(/\D/g, "").length < 10)
       erros.telefone = "Informe o número com DDD.";
+    if (!bairro) erros.bairro = "Escolha o bairro.";
     if (!endereco) erros.endereco = "Informe o endereço de entrega.";
     if (!pagamento) erros.pagamento = "Escolha a forma de pagamento.";
     if (troco !== null) {
@@ -318,6 +347,7 @@ const Pedido = (() => {
 
   function _limparFormulario() {
     document.getElementById("pedidoForm")?.reset();
+    _aplicarBairro();
     _alternarTroco();
   }
 

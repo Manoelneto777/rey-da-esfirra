@@ -9,10 +9,12 @@ const Cart = (() => {
   const STORAGE_KEY = 'rei_esfirra_cart';
 
   // Espelho das regras de backend/Models/Pedido.php (o servidor é quem decide).
-  const REGRAS = { taxa: 5, freteGratis: 60, minimo: 25, maxQuantidade: 99 };
+  // As taxas por bairro vêm de backend/loja.php.
+  const REGRAS = { freteGratis: 60, minimo: 25, maxQuantidade: 99 };
 
   // ── Estado interno ──────────────────────────────
   let itens = _carregar();
+  let taxaBairro = null; // null = bairro ainda não escolhido
 
   // ── Persistência ───────────────────────────────
   function _salvar() {
@@ -117,9 +119,16 @@ const Cart = (() => {
     return itens.reduce((acc, i) => acc + i.preco * i.quantidade, 0);
   }
 
-  /** Taxa de entrega para o subtotal atual. */
+  /** Taxa do bairro escolhido no pedido, ou null. */
+  function definirTaxaBairro(taxa) {
+    if (taxa === taxaBairro) return;
+    taxaBairro = taxa;
+    _emitirAtualizacao();
+  }
+
+  /** Taxa para o subtotal atual; null se depende do bairro e ele não foi escolhido. */
   function getTaxa() {
-    return getTotal() >= REGRAS.freteGratis ? 0 : REGRAS.taxa;
+    return getTotal() >= REGRAS.freteGratis ? 0 : taxaBairro;
   }
 
   /** Quanto falta (em R$) para atingir o pedido mínimo; 0 se já atingiu. */
@@ -140,5 +149,5 @@ const Cart = (() => {
   }
 
   // `sincronizar` é chamado por CartUI.init() quando a UI já está escutando.
-  return { sincronizar: _emitirAtualizacao, adicionar, alterarQuantidade, remover, atualizarProdutos, limpar, getItens, getTotal, getTaxa, getFaltaMinimo, getTotalUnidades, REGRAS };
+  return { sincronizar: _emitirAtualizacao, adicionar, alterarQuantidade, remover, atualizarProdutos, limpar, getItens, getTotal, getTaxa, definirTaxaBairro, getFaltaMinimo, getTotalUnidades, REGRAS };
 })();

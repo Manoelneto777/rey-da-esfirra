@@ -72,13 +72,24 @@ function respostaPrecos(array $produtos): string
     return "💰 *Preços*\n\n" . implode("\n", $linhas) . "\n\nToque em *Cardápio* para ver os sabores!";
 }
 
+/** "Capoeiruçu R$ 5,00". */
+function taxasPorBairro(): array
+{
+    return array_map(
+        static fn(string $bairro, float $taxa): string => $bairro . ' ' . Loja::brl($taxa),
+        array_keys(Pedido::BAIRROS),
+        Pedido::BAIRROS
+    );
+}
+
 function respostaDelivery(): string
 {
     return "🛵 *Delivery*\n\n"
          . 'Tempo médio: ' . Loja::TEMPO_ENTREGA . ".\n"
-         . 'Taxa: ' . Loja::brl(Pedido::TAXA_ENTREGA) . ' (grátis a partir de ' . Loja::brl(Pedido::FRETE_GRATIS) . ").\n"
+         . "Onde entregamos e a taxa:\n• " . implode("\n• ", taxasPorBairro()) . "\n\n"
+         . 'Entrega grátis a partir de ' . Loja::brl(Pedido::FRETE_GRATIS) . ".\n"
          . 'Pedido mínimo: ' . Loja::brl(Pedido::PEDIDO_MINIMO) . ".\n\n"
-         . 'Quer saber se chegamos ao seu bairro? Confirme com a gente no WhatsApp.';
+         . 'Mora em outro bairro? Consulte a gente no WhatsApp.';
 }
 
 /** Itens citados na pergunta, com o preço atual. */
@@ -187,7 +198,7 @@ function montarPromptSistema(array $produtos): string
     return implode("\n", [
         'Você é o Rey Bot, assistente virtual da lanchonete ' . Loja::NOME . '.',
         'Responda em português, de forma simpática e objetiva, em no máximo 3 linhas, com emojis ocasionais.',
-        'Use somente os dados abaixo. Se a informação não estiver aqui (ingredientes, alergias, bairros atendidos), diga que não sabe e indique o WhatsApp.',
+        'Use somente os dados abaixo. Se a informação não estiver aqui (ingredientes, alergias), diga que não sabe e indique o WhatsApp.',
         'Nunca invente sabores, preços, promoções ou prazos. Você não registra pedidos: oriente a pessoa a adicionar os itens pelo cardápio da página.',
         'Não confirme nem negue serviços que não estejam aqui, como agendamento, festas ou fidelidade: diga que a equipe responde no WhatsApp.',
         'Se a pessoa disser quanto quer gastar, some os itens e a taxa de entrega e não passe desse valor.',
@@ -197,7 +208,7 @@ function montarPromptSistema(array $produtos): string
         'WhatsApp: ' . Loja::WHATSAPP,
         'Horários: ' . implode('; ', $horarios) . '. Situação: ' . Loja::situacao()['texto'],
         'Pagamento na entrega: ' . Pedido::textoPagamento(),
-        'Entrega: ' . Loja::TEMPO_ENTREGA . '; taxa ' . Loja::brl(Pedido::TAXA_ENTREGA)
+        'Entrega: ' . Loja::TEMPO_ENTREGA . '; só nestes bairros, com a taxa: ' . implode(', ', taxasPorBairro())
             . ', grátis a partir de ' . Loja::brl(Pedido::FRETE_GRATIS)
             . '; pedido mínimo ' . Loja::brl(Pedido::PEDIDO_MINIMO),
         'Cardápio:',

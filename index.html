@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="assets/images/hero-poster.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="assets/css/style.css?v=19" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20" />
 </head>
 <body>
 <nav class="navbar" id="navbar">
@@ -315,8 +315,14 @@
         <span class="form-erro" id="pedidoTelefoneErro"></span>
       </div>
       <div class="form-field">
+        <label for="pedidoBairro">Bairro *</label>
+        <select id="pedidoBairro" aria-required="true" aria-describedby="pedidoBairroErro pedidoBairroDica"></select>
+        <span class="form-erro" id="pedidoBairroErro"></span>
+        <span class="form-nota form-nota-campo" id="pedidoBairroDica">Seu bairro não está na lista? <a href="https://wa.me/5538991415141" target="_blank" rel="noopener noreferrer">Consulte no WhatsApp</a>.</span>
+      </div>
+      <div class="form-field">
         <label for="pedidoEndereco">Endereço de Entrega *</label>
-        <input type="text" id="pedidoEndereco" placeholder="Rua, número, bairro" autocomplete="street-address" maxlength="255" aria-required="true" aria-describedby="pedidoEnderecoErro" />
+        <input type="text" id="pedidoEndereco" placeholder="Rua, número, ponto de referência" autocomplete="street-address" maxlength="255" aria-required="true" aria-describedby="pedidoEnderecoErro" />
         <span class="form-erro" id="pedidoEnderecoErro"></span>
       </div>
       <fieldset class="form-field form-pagamento" id="pedidoPagamento" aria-describedby="pedidoPagamentoErro">
@@ -388,11 +394,11 @@
 
 <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-<script defer src="assets/js/api.js?v=19"></script>
-<script defer src="assets/js/cart.js?v=19"></script>
-<script defer src="assets/js/pedido.js?v=19"></script>
-<script defer src="assets/js/app.js?v=19"></script>
-<script defer src="assets/js/chatbot.js?v=19"></script>
+<script defer src="assets/js/api.js?v=20"></script>
+<script defer src="assets/js/cart.js?v=20"></script>
+<script defer src="assets/js/pedido.js?v=20"></script>
+<script defer src="assets/js/app.js?v=20"></script>
+<script defer src="assets/js/chatbot.js?v=20"></script>
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {

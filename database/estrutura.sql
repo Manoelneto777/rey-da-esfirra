@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS pedidos (
   nome_cliente VARCHAR(120) NOT NULL,
   telefone VARCHAR(20) NOT NULL,
   endereco VARCHAR(255) NOT NULL,
+  bairro VARCHAR(60) DEFAULT NULL,
   observacoes TEXT,
   total DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   forma_pagamento ENUM('pix','cartao','dinheiro') DEFAULT NULL, -- pago na entrega

@@ -26,8 +26,8 @@ e 480px em `assets/images/480/`. Sem a segunda, o site usa a primeira.
 
 ## Regras do pedido
 
-Taxa de entrega, frete grátis, pedido mínimo e limites ficam em `backend/Models/Pedido.php`.
-Ao alterá-los, atualize também `REGRAS` em `assets/js/cart.js`.
+Bairros atendidos com suas taxas, frete grátis, pedido mínimo e limites ficam em `backend/Models/Pedido.php`.
+Os bairros chegam ao site sozinhos; ao alterar os demais, atualize também `REGRAS` em `assets/js/cart.js`.
 
 O horário de funcionamento fica em `GRADE`, em `backend/Core/Loja.php`. Fora dele o site não aceita
 pedidos. Para testar a qualquer hora, use `'IGNORAR_HORARIO' => true` no seu `Config.local.php`

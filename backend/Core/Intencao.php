@@ -29,7 +29,7 @@ final class Intencao
             'pagamento', 'pagar', 'pago', 'pix', 'cartao', 'cartoes', 'credito', 'debito', 'dinheiro', 'troco', 'vale refeicao',
         ],
         'retirada'    => ['retirar', 'retirada', 'balcao', 'buscar', 'comer ai', 'comer no local'],
-        'delivery'    => ['delivery', 'entreg*', 'taxa', 'frete', 'motoboy', 'pedido minimo', 'valor minimo'],
+        'delivery'    => ['delivery', 'entreg*', 'taxa', 'frete', 'motoboy', 'bairro*', 'pedido minimo', 'valor minimo'],
         'horarios'    => ['horario*', 'aberto*', 'aberta*', 'abre', 'abrem', 'abriu', 'fecha', 'fecham', 'fechado*', 'fechou', 'funciona', 'funcionam', 'funcionamento', 'que horas'],
         'localizacao' => ['localizacao', 'localizad*', 'endereco', 'onde fica', 'onde ficam', 'onde voces', 'onde e a loja', 'como chegar', 'como chego', 'mapa'],
     ];

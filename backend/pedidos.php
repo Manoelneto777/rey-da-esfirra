@@ -53,6 +53,7 @@ $texto = static fn(string $campo): string =>
 $nome     = $texto('nome_cliente');
 $telefone = $texto('telefone');
 $endereco = $texto('endereco');
+$bairro   = $texto('bairro');
 $obs      = $texto('observacoes');
 $forma    = $texto('forma_pagamento');
 $troco    = $body['troco_para'] ?? null; // número, só para dinheiro
@@ -68,6 +69,7 @@ elseif (strlen($telefone) > 20 || !in_array(strlen(preg_replace('/\D/', '', $tel
                                      $erros[] = 'Telefone inválido.';
 if ($endereco === '')                $erros[] = 'Endereço obrigatório.';
 elseif (mb_strlen($endereco) > 255)  $erros[] = 'Endereço muito longo.';
+if (!isset(Pedido::BAIRROS[$bairro])) $erros[] = 'Escolha um dos bairros atendidos.';
 if (mb_strlen($obs) > 1000)          $erros[] = 'Observações muito longas (máx. 1000 caracteres).';
 
 if (!isset(Pedido::PAGAMENTOS[$forma])) $erros[] = 'Escolha a forma de pagamento.';
@@ -149,7 +151,7 @@ try {
             'erro'    => 'O pedido mínimo é de ' . Loja::brl(Pedido::PEDIDO_MINIMO) . '.',
         ], 422);
     }
-    $taxa  = Pedido::taxaEntrega($subtotal);
+    $taxa  = Pedido::taxaEntrega($subtotal, $bairro);
     $total = round($subtotal + $taxa, 2);
 
     // Um preço pode mudar no painel com o carrinho aberto: ninguém confirma um
@@ -177,6 +179,7 @@ try {
             'nome_cliente' => $nome,
             'telefone'     => $telefone,
             'endereco'     => $endereco,
+            'bairro'       => $bairro,
             'observacoes'  => $obs,
             'total'        => $total, // subtotal + taxa, calculado pelo servidor
             'forma_pagamento' => $forma,
@@ -193,6 +196,7 @@ try {
         'taxa'      => $taxa,
         'total'     => $total,
         'itens'     => $itensValidados,
+        'bairro'    => $bairro,
         'forma_pagamento' => $forma,
         'troco_para' => $troco,
     ], 201);

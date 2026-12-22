@@ -322,7 +322,7 @@
         ` · ${PAGAMENTOS[p.forma_pagamento] ?? "Pagamento a combinar"}`,
         p.troco_para ? el("span", { className: "p-troco", textContent: `Troco para ${brl(p.troco_para)}: levar ${brl(p.troco_para - p.total)}` }) : null,
       ),
-      el("address", {}, el("strong", { textContent: p.nome_cliente }), el("span", { textContent: p.endereco })),
+      el("address", {}, el("strong", { textContent: p.nome_cliente }), el("span", { textContent: p.bairro ? `${p.endereco} — ${p.bairro}` : p.endereco })),
       acoesDoCard(p, etapa),
     );
     card.dataset.id = p.id;

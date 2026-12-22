@@ -41,7 +41,7 @@ const Api = (() => {
    * Envia um pedido completo para o backend.
    * O backend calcula preço e total — aqui só enviamos produto_id e quantidade.
    * @param {Object} pedido
-   * @returns {Promise<{ pedido_id, subtotal, taxa, total, itens, forma_pagamento, troco_para }>}
+   * @returns {Promise<{ pedido_id, subtotal, taxa, total, itens, bairro, forma_pagamento, troco_para }>}
    */
   async function postPedido(pedido) {
     const res = await fetch(`${BASE}/pedidos.php`, {
@@ -62,7 +62,7 @@ const Api = (() => {
     return json;
   }
 
-  /** Diz se a loja aceita pedidos agora: { aberta, texto }. */
+  /** Diz se a loja aceita pedidos agora e onde entrega: { aberta, texto, bairros }. */
   async function getLoja() {
     const res = await fetch(`${BASE}/loja.php`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

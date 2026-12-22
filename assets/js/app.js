@@ -296,12 +296,12 @@ const Cardapio = (() => {
 // ── Funcionamento da loja ───────────────────────
 // Sem resposta do servidor, vale "aberta": quem decide é o backend, no envio.
 const Loja = (() => {
-  let situacao = { aberta: true, texto: "" };
+  let situacao = { aberta: true, texto: "", bairros: {} };
 
   async function atualizar() {
     try {
       const nova = await Api.getLoja();
-      const mudou = nova.aberta !== situacao.aberta || nova.texto !== situacao.texto;
+      const mudou = JSON.stringify(nova) !== JSON.stringify(situacao);
       situacao = nova;
       if (mudou) Cart.sincronizar(); // redesenha o rodapé do carrinho
     } catch (erro) {
@@ -513,6 +513,7 @@ const CartUI = (() => {
       const taxa = Cart.getTaxa();
       const falta = Cart.getFaltaMinimo();
       const { freteGratis, minimo } = Cart.REGRAS;
+      const menorTaxa = Math.min(...Object.values(Loja.atual().bairros));
       const loja = Loja.atual();
       const motivos = [!loja.aberta && "cartFechada", falta > 0 && "cartMinimo"].filter(Boolean);
 
@@ -526,9 +527,11 @@ const CartUI = (() => {
         <div class="resumo-item"><span>Subtotal</span><strong>${brl(total)}</strong></div>
         <div class="resumo-item">
           <span>Taxa de entrega</span>
-          ${taxa === 0 ? '<strong class="gratis">Grátis 🎉</strong>' : `<strong>${brl(taxa)}</strong>`}
+          ${taxa === 0
+            ? '<strong class="gratis">Grátis 🎉</strong>'
+            : `<strong>${taxa !== null ? brl(taxa) : Number.isFinite(menorTaxa) ? `a partir de ${brl(menorTaxa)}` : "conforme o bairro"}</strong>`}
         </div>
-        <div class="cart-total-row"><span>Total</span><span>${brl(total + taxa)}</span></div>
+        <div class="cart-total-row"><span>${taxa === null ? "Total sem entrega" : "Total"}</span><span>${brl(total + (taxa ?? 0))}</span></div>
         ${falta > 0
           ? `<p class="cart-minimo" id="cartMinimo">Pedido mínimo de ${brl(minimo)}. Faltam <strong>${brl(falta)}</strong>.</p>`
           : ""}

@@ -40,6 +40,7 @@ $produtos = array_map(static fn(array $p): array => array_combine(['nome', 'cate
 $assuntos = [
     'Cardápio' => 'cardapio', 'Horários' => 'horarios', 'Localização' => 'localizacao', 'Preços' => 'precos', 'Delivery' => 'delivery',
     'quanto custa a entrega?' => 'delivery', 'Vocês entregam em Cachoeira?' => 'delivery', 'qual o pedido mínimo?' => 'delivery',
+    'quais bairros vocês atendem?' => 'delivery',
     'como funciona a entrega?' => 'delivery', 'aceita pix?' => 'pagamento', 'posso pagar com cartão na entrega?' => 'pagamento',
     'vocês estão abertos agora?' => 'horarios', 'que horas fecha hoje' => 'horarios', 'boa noite, estão abertos?' => 'horarios',
     'onde fica a loja?' => 'localizacao', 'meu pedido não chegou' => 'atendimento', 'quero falar com atendente' => 'atendimento',
