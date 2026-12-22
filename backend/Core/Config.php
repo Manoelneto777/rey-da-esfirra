@@ -30,7 +30,7 @@ final class Config
         // Chatbot
         'CHATBOT_USE_AI'     => true,
         'CHATBOT_MAX_TOKENS' => 500,
-        'CHATBOT_TIMEOUT'    => 12, // segundos
+        'CHATBOT_TIMEOUT'    => 12, // segundos, somando as duas tentativas
         'CHATBOT_HISTORICO'  => 8,  // mensagens anteriores enviadas à IA
 
         // Aplicação
