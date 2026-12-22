@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="assets/images/hero-poster.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="assets/css/style.css?v=17" />
+  <link rel="stylesheet" href="assets/css/style.css?v=18" />
 </head>
 <body>
 <nav class="navbar" id="navbar">
@@ -319,9 +319,23 @@
         <input type="text" id="pedidoEndereco" placeholder="Rua, número, bairro" autocomplete="street-address" maxlength="255" aria-required="true" aria-describedby="pedidoEnderecoErro" />
         <span class="form-erro" id="pedidoEnderecoErro"></span>
       </div>
+      <fieldset class="form-field form-pagamento" id="pedidoPagamento" aria-describedby="pedidoPagamentoErro">
+        <legend>Pagamento na entrega *</legend>
+        <div class="form-opcoes">
+          <label><input type="radio" name="pagamento" value="pix" /> <span>Pix</span></label>
+          <label><input type="radio" name="pagamento" value="cartao" /> <span>Cartão</span></label>
+          <label><input type="radio" name="pagamento" value="dinheiro" /> <span>Dinheiro</span></label>
+        </div>
+        <span class="form-erro" id="pedidoPagamentoErro"></span>
+      </fieldset>
+      <div class="form-field" id="campoTroco" hidden>
+        <label for="pedidoTroco">Troco para quanto?</label>
+        <input type="text" id="pedidoTroco" inputmode="decimal" placeholder="Ex: 100,00 (em branco = sem troco)" autocomplete="off" maxlength="10" aria-describedby="pedidoTrocoErro" />
+        <span class="form-erro" id="pedidoTrocoErro"></span>
+      </div>
       <div class="form-field">
-        <label for="pedidoObs">Observações (Sabores dos Sucos)</label>
-        <textarea id="pedidoObs" maxlength="1000" placeholder="Ex: Suco de Maracujá, tirar cebola, troco para 50..."></textarea>
+        <label for="pedidoObs">Observações</label>
+        <textarea id="pedidoObs" maxlength="1000" placeholder="Ex: suco de maracujá, tirar cebola, sabores do Combo 20 Mix..."></textarea>
       </div>
       <button type="submit" class="btn btn-primary w-full" id="btnEnviarPedido">Confirmar pedido</button>
       <p class="form-nota">Usamos estes dados para preparar e entregar o pedido. Veja a <a href="privacidade.html" target="_blank">Política de Privacidade</a>.</p>
@@ -330,7 +344,7 @@
     <div class="modal-body pedido-sucesso" id="pedidoSucesso" hidden>
       <div class="sucesso-icone" aria-hidden="true">✓</div>
       <p>Seu pedido <strong id="sucessoNumero"></strong> foi registrado.<br>Total: <strong id="sucessoTotal"></strong></p>
-      <p class="sucesso-dica">Envie o resumo pelo WhatsApp para combinar o pagamento e a entrega.</p>
+      <p class="sucesso-dica"><strong>Falta um passo:</strong> envie o resumo pelo WhatsApp para a loja confirmar o pedido.</p>
       <a class="btn btn-whatsapp w-full" id="linkWhatsApp" target="_blank" rel="noopener noreferrer">Enviar no WhatsApp</a>
       <button type="button" class="btn-voltar-compras" id="btnSucessoFechar">Voltar ao cardápio</button>
     </div>
@@ -374,11 +388,11 @@
 
 <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-<script defer src="assets/js/api.js?v=17"></script>
-<script defer src="assets/js/cart.js?v=17"></script>
-<script defer src="assets/js/pedido.js?v=17"></script>
-<script defer src="assets/js/app.js?v=17"></script>
-<script defer src="assets/js/chatbot.js?v=17"></script>
+<script defer src="assets/js/api.js?v=18"></script>
+<script defer src="assets/js/cart.js?v=18"></script>
+<script defer src="assets/js/pedido.js?v=18"></script>
+<script defer src="assets/js/app.js?v=18"></script>
+<script defer src="assets/js/chatbot.js?v=18"></script>
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {

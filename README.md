@@ -24,3 +24,12 @@ e 480px em `assets/images/480/`. Sem a segunda, o site usa a primeira.
 
 Taxa de entrega, frete grátis, pedido mínimo e limites ficam em `backend/Models/Pedido.php`.
 Ao alterá-los, atualize também `REGRAS` em `assets/js/cart.js`.
+
+O horário de funcionamento fica em `GRADE`, em `backend/Core/Loja.php`. Fora dele o site não aceita
+pedidos. Para testar a qualquer hora, use `'IGNORAR_HORARIO' => true` no seu `Config.local.php`
+(nunca no servidor).
+
+## Testes
+
+`php tests/chatbot.php` confere como o chatbot entende as mensagens e o horário da loja.
+Não usa banco nem IA.

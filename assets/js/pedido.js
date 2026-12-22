@@ -11,11 +11,19 @@
 const Pedido = (() => {
   const WHATSAPP_NUM = "5538991415141";
 
+  const PAGAMENTOS = { pix: "Pix", cartao: "Cartão", dinheiro: "Dinheiro" };
+
   const CAMPOS = {
     nome: "pedidoNome",
     telefone: "pedidoTelefone",
     endereco: "pedidoEndereco",
+    pagamento: "pedidoPagamento",
+    troco: "pedidoTroco",
   };
+
+  // Último envio: { chave, resumo }. Repetir o mesmo pedido (ex.: a internet
+  // caiu antes da resposta) reusa a chave, e o servidor não grava duas vezes.
+  let ultimoEnvio = null;
 
   // ── Inicialização ───────────────────────────────
   function init() {
@@ -38,6 +46,9 @@ const Pedido = (() => {
       document.getElementById(id)?.addEventListener("input", () => _marcarErro(id, ""));
     });
 
+    // O troco só faz sentido em dinheiro
+    document.getElementById("pedidoPagamento")?.addEventListener("change", _alternarTroco);
+
     // Máscara de telefone
     document
       .getElementById("pedidoTelefone")
@@ -47,6 +58,11 @@ const Pedido = (() => {
   // ── Modal ───────────────────────────────────────
   function _abrirModal() {
     const itens = Cart.getItens();
+
+    if (!Loja.atual().aberta) {
+      UI.toast("⚠️", Loja.atual().texto, "error");
+      return;
+    }
 
     if (itens.length === 0) {
       UI.toast("⚠️", "Adicione itens ao carrinho primeiro.", "error");
@@ -137,13 +153,17 @@ const Pedido = (() => {
     const telefone = document.getElementById("pedidoTelefone")?.value.trim() ?? "";
     const endereco = document.getElementById("pedidoEndereco")?.value.trim() ?? "";
     const observacoes = document.getElementById("pedidoObs")?.value.trim() ?? "";
+    const pagamento = _pagamentoEscolhido();
+    const trocoTexto = pagamento === "dinheiro" ? document.getElementById("pedidoTroco").value.trim() : "";
+    const troco = trocoTexto ? _lerValor(trocoTexto) : null;
 
     // Validação frontend: erro ao lado do campo e foco no primeiro inválido
-    const erros = _validar({ nome, telefone, endereco });
+    const erros = _validar({ nome, telefone, endereco, pagamento, troco });
     Object.entries(CAMPOS).forEach(([campo, id]) => _marcarErro(id, erros[campo] || ""));
     const primeiro = Object.keys(CAMPOS).find((campo) => erros[campo]);
     if (primeiro) {
-      document.getElementById(CAMPOS[primeiro])?.focus();
+      const campo = document.getElementById(CAMPOS[primeiro]);
+      (campo?.querySelector("input") || campo)?.focus();
       return;
     }
 
@@ -162,7 +182,10 @@ const Pedido = (() => {
         produto_id: i.produto_id,
         quantidade: i.quantidade,
       })),
+      forma_pagamento: pagamento,
+      troco_para: troco,
     };
+    payload.chave_envio = _chaveEnvio(payload);
 
     const btn = document.getElementById("btnEnviarPedido");
     _setBtnLoading(btn, true);
@@ -174,6 +197,7 @@ const Pedido = (() => {
       // fetch seria barrado como pop-up) e usa os valores do servidor.
       const link = document.getElementById("linkWhatsApp");
       link.href = _linkWhatsApp({ nome, telefone, endereco, observacoes, ...resp });
+      ultimoEnvio = null;
       document.getElementById("sucessoNumero").textContent = `#${resp.pedido_id}`;
       document.getElementById("sucessoTotal").textContent = brl(resp.total);
 
@@ -182,14 +206,23 @@ const Pedido = (() => {
       _mostrarSucesso(true);
       link.focus();
     } catch (erro) {
-      UI.toast("❌", erro.message || "Erro ao enviar pedido.", "error");
+      if (erro.codigo === "loja_fechada") Loja.atualizar();
+      // TypeError = o fetch nem completou: não sabemos se o pedido chegou.
+      const semConexao = erro instanceof TypeError;
+      UI.toast(
+        "❌",
+        semConexao
+          ? "Sem conexão. Tente de novo: seu pedido não será duplicado."
+          : erro.message || "Erro ao enviar pedido.",
+        "error",
+      );
     } finally {
       _setBtnLoading(btn, false);
     }
   }
 
   // ── WhatsApp ────────────────────────────────────
-  function _linkWhatsApp({ pedido_id, nome, telefone, endereco, observacoes, itens, taxa, total }) {
+  function _linkWhatsApp({ pedido_id, nome, telefone, endereco, observacoes, itens, taxa, total, forma_pagamento, troco_para }) {
     const linhasItens = itens
       .map(
         (i) =>
@@ -210,6 +243,7 @@ const Pedido = (() => {
       "",
       `🛵 *Entrega:* ${taxa === 0 ? "Grátis" : brl(taxa)}`,
       `💰 *Total:* ${brl(total)}`,
+      `💳 *Pagamento:* ${PAGAMENTOS[forma_pagamento]}${troco_para ? ` (troco para ${brl(troco_para)})` : ""}`,
     ]
       .filter((l) => l !== null)
       .join("\n");
@@ -218,13 +252,46 @@ const Pedido = (() => {
   }
 
   // ── Helpers ─────────────────────────────────────
-  function _validar({ nome, telefone, endereco }) {
+  const _pagamentoEscolhido = () =>
+    document.querySelector('#pedidoPagamento input:checked')?.value ?? "";
+
+  function _alternarTroco() {
+    document.getElementById("campoTroco").hidden = _pagamentoEscolhido() !== "dinheiro";
+  }
+
+  /** "1.000,50" → 1000.5; NaN se não for um valor. */
+  function _lerValor(texto) {
+    const limpo = texto.replace(/R\$|\s/g, "");
+    if (!/^\d+(\.\d{3})*([.,]\d{1,2})?$/.test(limpo)) return NaN;
+    const [, inteiro, centavos = "0"] = limpo.match(/^(.*?)(?:[.,](\d{1,2}))?$/);
+    return Number(`${inteiro.replace(/\./g, "")}.${centavos}`);
+  }
+
+  function _chaveEnvio(payload) {
+    const resumo = JSON.stringify(payload);
+    if (ultimoEnvio?.resumo !== resumo) {
+      // getRandomValues funciona também em http (randomUUID exige https)
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      const chave = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      ultimoEnvio = { chave, resumo };
+    }
+    return ultimoEnvio.chave;
+  }
+
+  function _validar({ nome, telefone, endereco, pagamento, troco }) {
     const erros = {};
     if (!nome) erros.nome = "Informe seu nome completo.";
     if (!telefone) erros.telefone = "Informe seu WhatsApp.";
     else if (telefone.replace(/\D/g, "").length < 10)
       erros.telefone = "Informe o número com DDD.";
     if (!endereco) erros.endereco = "Informe o endereço de entrega.";
+    if (!pagamento) erros.pagamento = "Escolha a forma de pagamento.";
+    if (troco !== null) {
+      const total = Cart.getTotal() + Cart.getTaxa();
+      if (!Number.isFinite(troco)) erros.troco = "Informe um valor, como 50 ou 50,00.";
+      else if (troco < total) erros.troco = `Informe um valor a partir de ${brl(total)}.`;
+      else if (troco > 1000) erros.troco = "O valor máximo é R$ 1.000,00.";
+    }
     return erros;
   }
 
@@ -244,12 +311,8 @@ const Pedido = (() => {
   }
 
   function _limparFormulario() {
-    ["pedidoNome", "pedidoTelefone", "pedidoEndereco", "pedidoObs"].forEach(
-      (id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      },
-    );
+    document.getElementById("pedidoForm")?.reset();
+    _alternarTroco();
   }
 
   function _setBtnLoading(btn, loading) {

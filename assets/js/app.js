@@ -292,6 +292,26 @@ const Cardapio = (() => {
   return { carregar, initFiltros };
 })();
 
+// ── Funcionamento da loja ───────────────────────
+// Sem resposta do servidor, vale "aberta": quem decide é o backend, no envio.
+const Loja = (() => {
+  let situacao = { aberta: true, texto: "" };
+
+  async function atualizar() {
+    try {
+      const nova = await Api.getLoja();
+      const mudou = nova.aberta !== situacao.aberta || nova.texto !== situacao.texto;
+      situacao = nova;
+      if (mudou) Cart.sincronizar(); // redesenha o rodapé do carrinho
+    } catch (erro) {
+      console.warn("Loja:", erro.message);
+    }
+    return situacao;
+  }
+
+  return { atualizar, atual: () => situacao };
+})();
+
 // ── Sidebar do carrinho ─────────────────────────
 const CartUI = (() => {
   function init() {
@@ -338,6 +358,7 @@ const CartUI = (() => {
   }
 
   function abrir() {
+    Loja.atualizar();
     document.getElementById("cartOverlay")?.classList.add("open");
     Camada.abrir(document.getElementById("cartSidebar"), {
       foco: document.getElementById("cartClose"),
@@ -490,6 +511,8 @@ const CartUI = (() => {
       const taxa = Cart.getTaxa();
       const falta = Cart.getFaltaMinimo();
       const { freteGratis, minimo } = Cart.REGRAS;
+      const loja = Loja.atual();
+      const motivos = [!loja.aberta && "cartFechada", falta > 0 && "cartMinimo"].filter(Boolean);
 
       // Os cliques são tratados por delegação em init().
       footerEl.innerHTML = `
@@ -507,8 +530,11 @@ const CartUI = (() => {
         ${falta > 0
           ? `<p class="cart-minimo" id="cartMinimo">Pedido mínimo de ${brl(minimo)}. Faltam <strong>${brl(falta)}</strong>.</p>`
           : ""}
+        ${loja.aberta
+          ? ""
+          : `<p class="cart-minimo" id="cartFechada"><strong>${esc(loja.texto)}</strong> Seus itens ficam salvos aqui.</p>`}
         <button type="button" class="btn-finalizar" id="btnFinalizarPedido"
-          ${falta > 0 ? 'disabled aria-describedby="cartMinimo"' : ""}>Finalizar pedido &rarr;</button>
+          ${motivos.length ? `disabled aria-describedby="${motivos.join(" ")}"` : ""}>Finalizar pedido &rarr;</button>
         <button type="button" class="btn-voltar-compras" id="btnVoltarCompras">&larr; Continuar comprando</button>
       `;
     }
@@ -666,6 +692,7 @@ const Privacidade = (() => {
 document.addEventListener("DOMContentLoaded", () => {
   Navbar.init();
   CartUI.init();
+  Loja.atualizar();
   Privacidade.init();
 
   Pedido.init();

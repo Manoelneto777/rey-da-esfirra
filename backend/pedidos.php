@@ -16,6 +16,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
 
 use Core\Limite;
+use Core\Loja;
 use Models\Pedido;
 use Models\Produto;
 
@@ -25,6 +26,21 @@ $body = lerJson();
 if ($body === null) {
     responder(['sucesso' => false, 'erro' => 'JSON inválido.'], 400);
 }
+
+// ── Reenvio do mesmo pedido ───────────────────────────────────
+// O navegador manda a mesma chave ao tentar de novo (ex.: a internet caiu
+// antes da resposta). Se o pedido já foi gravado, devolvemos ele mesmo.
+$chave = $body['chave_envio'] ?? null;
+if (!is_string($chave) || !preg_match('/^[a-f0-9]{32}$/', $chave)) {
+    responder(['sucesso' => false, 'erro' => 'Atualize a página e tente de novo.'], 400);
+}
+$responderExistente = static function () use ($chave): void {
+    $existente = (new Pedido())->resumoPorChave($chave);
+    if ($existente !== null) {
+        responder(['sucesso' => true] + $existente);
+    }
+};
+
 if (!Limite::permitir('pedido', 30, 600)) {
     responder(['sucesso' => false, 'erro' => 'Muitos pedidos seguidos. Aguarde alguns minutos ou chame no WhatsApp.'], 429);
 }
@@ -38,6 +54,8 @@ $nome     = $texto('nome_cliente');
 $telefone = $texto('telefone');
 $endereco = $texto('endereco');
 $obs      = $texto('observacoes');
+$forma    = $texto('forma_pagamento');
+$troco    = $body['troco_para'] ?? null; // número, só para dinheiro
 $itens    = $body['itens'] ?? [];   // [{ produto_id, quantidade }, ...]
 
 // ── Validação dos campos ──────────────────────────────────────
@@ -51,6 +69,13 @@ elseif (strlen($telefone) > 20 || !in_array(strlen(preg_replace('/\D/', '', $tel
 if ($endereco === '')                $erros[] = 'Endereço obrigatório.';
 elseif (mb_strlen($endereco) > 255)  $erros[] = 'Endereço muito longo.';
 if (mb_strlen($obs) > 1000)          $erros[] = 'Observações muito longas (máx. 1000 caracteres).';
+
+if (!isset(Pedido::PAGAMENTOS[$forma])) $erros[] = 'Escolha a forma de pagamento.';
+if ($forma !== 'dinheiro') {
+    $troco = null;
+} elseif ($troco !== null && (!is_int($troco) && !is_float($troco) || $troco <= 0 || $troco > Pedido::TROCO_MAXIMO)) {
+    $erros[] = 'Valor para troco inválido.';
+}
 
 if (!is_array($itens) || !$itens) {
     $erros[] = 'Pedido sem itens.';
@@ -66,6 +91,16 @@ if (!is_array($itens) || !$itens) {
     }
 }
 
+try {
+    $responderExistente();
+} catch (\Throwable $e) {
+    error_log('[pedidos] ' . $e->getMessage());
+    responder(['sucesso' => false, 'erro' => 'Erro ao salvar pedido.'], 500);
+}
+
+if (!Loja::aceitaPedidos()) {
+    responder(['sucesso' => false, 'codigo' => 'loja_fechada', 'erro' => Loja::status()['texto']], 409);
+}
 if ($erros) {
     responder(['sucesso' => false, 'erros' => $erros], 422);
 }
@@ -109,11 +144,18 @@ try {
     if ($subtotal < Pedido::PEDIDO_MINIMO) {
         responder([
             'sucesso' => false,
-            'erro'    => 'O pedido mínimo é de R$ ' . number_format(Pedido::PEDIDO_MINIMO, 2, ',', '.') . '.',
+            'erro'    => 'O pedido mínimo é de ' . Loja::brl(Pedido::PEDIDO_MINIMO) . '.',
         ], 422);
     }
     $taxa  = Pedido::taxaEntrega($subtotal);
     $total = round($subtotal + $taxa, 2);
+
+    if ($troco !== null && $troco < $total) {
+        responder([
+            'sucesso' => false,
+            'erro'    => 'O troco deve ser para um valor a partir do total do pedido (' . Loja::brl($total) . ').',
+        ], 422);
+    }
 
     // ── Persiste pedido + itens em transação atômica ──────────
     $pedidoModel = new Pedido();
@@ -124,6 +166,9 @@ try {
             'endereco'     => $endereco,
             'observacoes'  => $obs,
             'total'        => $total, // subtotal + taxa, calculado pelo servidor
+            'forma_pagamento' => $forma,
+            'troco_para'   => $troco,
+            'chave_envio'  => $chave,
         ],
         $itensValidados
     );
@@ -135,10 +180,17 @@ try {
         'taxa'      => $taxa,
         'total'     => $total,
         'itens'     => $itensValidados,
-        'mensagem'  => "Pedido #{$pedidoId} recebido com sucesso!",
+        'forma_pagamento' => $forma,
+        'troco_para' => $troco,
     ], 201);
 
 } catch (\Throwable $e) {
+    // Dois envios simultâneos: a chave única barrou o segundo; devolve o primeiro.
+    try {
+        $responderExistente();
+    } catch (\Throwable) {
+        // segue para o erro original
+    }
     error_log('[pedidos] ' . $e->getMessage());
     responder(['sucesso' => false, 'erro' => 'Erro ao salvar pedido.'], 500);
 }

@@ -1,6 +1,9 @@
 -- ═══════════════════════════════════════════════════════════
 -- REI DA ESFIRRA — database/estrutura.sql
--- Importar no phpMyAdmin.
+-- Importar no phpMyAdmin, uma única vez, em banco novo.
+--
+-- Em hospedagem, o banco costuma ser criado pelo painel: apague os comandos
+-- CREATE DATABASE e USE abaixo, abra o seu banco no phpMyAdmin e importe.
 -- ═══════════════════════════════════════════════════════════
 
 CREATE DATABASE IF NOT EXISTS reydaesfirra_chatbot
@@ -53,8 +56,12 @@ CREATE TABLE IF NOT EXISTS pedidos (
   endereco VARCHAR(255) NOT NULL,
   observacoes TEXT,
   total DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  forma_pagamento ENUM('pix','cartao','dinheiro') DEFAULT NULL, -- pago na entrega
+  troco_para DECIMAL(10,2) DEFAULT NULL,
+  chave_envio CHAR(32) DEFAULT NULL, -- evita gravar duas vezes o mesmo envio
   status ENUM('novo','confirmado','em_preparo','saiu','entregue','cancelado') NOT NULL DEFAULT 'novo',
   criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_chave_envio (chave_envio),
   INDEX idx_status (status),
   INDEX idx_criado_em (criado_em)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -71,13 +78,6 @@ CREATE TABLE IF NOT EXISTS pedido_itens (
   CONSTRAINT fk_item_produto FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Pedido de teste
-INSERT INTO pedidos (nome_cliente, telefone, endereco, observacoes, total, status) VALUES
-('Lucas T.', '(75) 99999-0000', 'Rua Principal, 123', 'Sem cebola', 15.00, 'novo');
-
-INSERT INTO pedido_itens (pedido_id, produto_id, quantidade, preco) VALUES
-(LAST_INSERT_ID(), 1, 2, 7.50);
-
 -- ─── chat_conversations ───────────────────────────────────
 CREATE TABLE IF NOT EXISTS chat_conversations (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -90,10 +90,6 @@ CREATE TABLE IF NOT EXISTS chat_conversations (
   INDEX idx_usuario_id (usuario_id),
   INDEX idx_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-INSERT INTO chat_conversations (usuario_id, status, origem) VALUES (NULL, 'ativa', 'web');
-
-SET @conversation_id = LAST_INSERT_ID();
 
 -- ─── chat_messages ────────────────────────────────────────
 -- tipo já nasce com 'ai' permitido (antes era só 'user','bot' e a
@@ -110,11 +106,6 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   CONSTRAINT fk_chat_messages_conversation FOREIGN KEY (conversation_id) REFERENCES chat_conversations(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Mensagens de teste
-INSERT INTO chat_messages (conversation_id, usuario_id, mensagem, tipo) VALUES
-(@conversation_id, NULL, 'Olá! Bem-vindo ao Rei da Esfirra!', 'bot'),
-(@conversation_id, NULL, 'Olá, quero ver o cardápio', 'user');
-
 -- ─── limites_uso ──────────────────────────────────────────
 -- Contagem de requisições por IP (em hash) e janela de tempo.
 CREATE TABLE IF NOT EXISTS limites_uso (
@@ -126,11 +117,11 @@ CREATE TABLE IF NOT EXISTS limites_uso (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ─── chatbot_options ──────────────────────────────────────
--- Textos editáveis do fluxo MANUAL. Cardápio, preços e delivery não ficam
--- aqui: o bot os monta a partir de `produtos` e das regras do pedido.
+-- Textos editáveis do fluxo MANUAL. Cardápio, preços, delivery e horários não
+-- ficam aqui: o bot os monta a partir de `produtos` e das regras da loja.
 -- A coluna `intencao` é única (uq_intencao) para evitar duplicatas.
--- Os valores de `intencao` precisam casar com o que detectarIntencao()
--- devolve: minúsculas e sem acento (cardapio, horarios, ...).
+-- Os valores de `intencao` precisam casar com o que Core\Intencao
+-- devolve: minúsculas e sem acento (localizacao, pagamento, ...).
 CREATE TABLE IF NOT EXISTS chatbot_options (
   id INT AUTO_INCREMENT PRIMARY KEY,
   intencao VARCHAR(100) NOT NULL,
@@ -143,9 +134,6 @@ CREATE TABLE IF NOT EXISTS chatbot_options (
 
 -- Respostas manuais (o '\n' vira quebra de linha; o front converte em <br>)
 INSERT INTO chatbot_options (intencao, resposta, ativo) VALUES
-('horarios',
- '⏰ *Horários*\n\nSeg a Qui: 13h às 22:30h\nSex e Sáb: 13h às 23h\nDomingo: 13h às 22h',
- 1),
 ('localizacao',
  '📍 *Onde estamos*\n\nAvenida Principal, 580 — Centro\nCapoeiruçu — Bahia',
  1);
