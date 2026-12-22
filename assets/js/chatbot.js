@@ -204,7 +204,7 @@ const Reibot = (() => {
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;")
-      .replace(/\*(.*?)\*/g, "<strong>$1</strong>")
+      .replace(/(\*\*?)(.+?)\1/g, "<strong>$2</strong>")
       .replace(/\n/g, "<br>");
   }
 
