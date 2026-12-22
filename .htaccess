@@ -1,0 +1,29 @@
+# ── Arquivos que nunca devem ser públicos ─────────────────────
+# .env, dumps SQL, manifestos do Composer e documentação
+<FilesMatch "(^\.|\.(sql|md|lock|json|log)$)">
+  Require all denied
+</FilesMatch>
+
+# Repositório Git, banco e classes internas do backend
+RedirectMatch 404 /\.git(/|$)
+RedirectMatch 404 /(database|vendor|backend/Core|backend/Models)(/|$)
+
+Options -Indexes
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Mídias mudam pouco; CSS e JS são sempre revalidados por ETag
+  <FilesMatch "\.(webp|png|mp4)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <FilesMatch "\.(css|js|html)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json
+</IfModule>
