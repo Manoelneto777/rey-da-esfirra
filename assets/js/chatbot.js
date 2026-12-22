@@ -59,7 +59,7 @@ const Reibot = (() => {
     chatAberto = !chatAberto;
 
     document.getElementById("chatbotWindow")?.classList.toggle("open", chatAberto);
-    document.getElementById("chatbotWidget")?.classList.toggle("aberto", chatAberto);
+    document.body.classList.toggle("chat-aberto", chatAberto);
 
     const botao = document.getElementById("chatbotToggle");
     botao?.setAttribute("aria-expanded", String(chatAberto));
@@ -229,7 +229,7 @@ const Reibot = (() => {
     if (!container) return;
 
     container.appendChild(el);
-    container.scrollTop = container.scrollHeight;
+    container.scrollTo({ top: container.scrollHeight, behavior: UI.rolagem() });
   }
 
   /**

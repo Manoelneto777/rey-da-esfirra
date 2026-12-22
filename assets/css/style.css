@@ -1930,10 +1930,11 @@ a.whatsapp-float {
 }
 
 /* ══════════════════════════════════════
-   FILTROS DO CARDÁPIO 
+   FILTROS DO CARDÁPIO (fixos abaixo da navbar)
 ══════════════════════════════════════ */
 .categorias-filtros {
-  position: relative;
+  position: sticky;
+  top: calc(var(--nav-h) - 8px);
   z-index: 3; /* dentro do contexto de .cardapio: acima dos cards */
   margin: 0 -28px 20px;
   background: linear-gradient(#ffffff 85%, rgba(255, 255, 255, 0));
@@ -1950,7 +1951,7 @@ a.whatsapp-float {
 }
 
 /* Esconde o balão quando o chat estiver aberto (classe posta por chatbot.js) */
-.chatbot-widget.aberto .chat-label {
+.chat-aberto .chat-label {
   display: none !important;
 }
 
@@ -2455,4 +2456,170 @@ body.sem-scroll { overflow: hidden; }
   a.whatsapp-float { right: 16px; }
   .cart-header { padding: 16px 20px; }
   .cart-footer { padding: 16px 20px; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MOTION
+══════════════════════════════════════════════════════════════ */
+
+/* Toque: resposta imediata, sem o destaque azul nem o atraso do duplo toque */
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn:active,
+.btn-cta-white:active,
+.btn-add-cart:active,
+.btn-finalizar:active,
+.btn-voltar-compras:active,
+.btn-cookie:active,
+.btn-cookie-outline:active,
+.cart-btn:active,
+.cart-bar:active,
+.ci-btn:active,
+.ci-del:active,
+.msg-btn:active,
+.chat-send:active,
+.chatbot-toggle:active,
+a.whatsapp-float:active,
+.cat-pill:active:not(.active) {
+  transform: scale(var(--press));
+  transition-duration: var(--dur-tap);
+}
+
+/* ── Hero: começa legível e se acomoda em sequência ── */
+.btn-hero {
+  min-height: 52px;
+  background: var(--gold-bright);
+  color: var(--text-main);
+  border-radius: 100px;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+@media (hover: hover) {
+  .btn-hero:hover { background: #ffffff; transform: translateY(-2px); }
+}
+.hero-content > * { animation: hero-in var(--dur-slow) var(--ease-out) backwards; }
+.hero-content > :nth-child(2) { animation-delay: 60ms; }
+.hero-content > :nth-child(3) { animation-delay: 120ms; }
+@keyframes hero-in {
+  from { opacity: 0.4; transform: translateY(16px); }
+}
+
+/* ── Cards: só os primeiros entram animados (--i vem do JS) ── */
+.produto-card.entra {
+  animation: card-in var(--dur-base) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+/* ── Skeleton com as medidas do card real ── */
+.skeleton { pointer-events: none; }
+.skeleton .produto-img-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  transform: translateX(-100%);
+  animation: brilho 1.4s ease-in-out infinite;
+}
+@keyframes brilho {
+  to { transform: translateX(100%); }
+}
+.sk-linha {
+  height: 16px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: var(--ink-2);
+}
+.sk-linha.curta { width: 60%; }
+.sk-botao { height: 44px; margin-top: auto; border-radius: 8px; background: var(--ink-2); }
+.skeleton .produto-body { min-height: 190px; }
+
+/* ── Revelação ao rolar (classes postas por UI.initScrollReveal) ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
+  transition-delay: calc(var(--i, 0) * var(--stagger) * 2);
+}
+.reveal.is-visible { opacity: 1; transform: none; }
+
+/* ── Mensagens do chat ── */
+.msg, .msg-botoes, .typing-indicator { animation: msg-in var(--dur-base) var(--ease-out); }
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+/* ── Barra do pedido (celular) ── */
+.cart-bar { display: none; }
+
+@media (max-width: 768px) {
+  :root { --nav-h: 80px; }
+
+  /* Filtros em uma linha que desliza; a pílula cortada indica que há mais */
+  .categorias-filtros .categorias-inner {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 28px;
+    overscroll-behavior-x: contain;
+  }
+  .cat-pill { flex-shrink: 0; scroll-snap-align: start; padding: 10px 18px; }
+
+  .cart-bar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: var(--z-float);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 56px;
+    padding: 0 20px;
+    border-radius: 16px;
+    background: var(--red-brand);
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 800;
+    box-shadow: var(--shadow-lg);
+    visibility: hidden;
+    transform: translateY(calc(100% + 24px));
+    transition:
+      transform var(--dur-base) var(--ease-in),
+      visibility 0s linear var(--dur-base);
+  }
+  .tem-itens:not(.chat-aberto) .cart-bar {
+    visibility: visible;
+    transform: none;
+    transition:
+      transform var(--dur-slow) var(--ease-out),
+      visibility 0s;
+  }
+  .tem-itens:not(.chat-aberto) .cart-bar:active {
+    transform: scale(var(--press));
+    transition-duration: var(--dur-tap);
+  }
+  .cart-bar-qtd {
+    min-width: 28px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    background: #ffffff;
+    color: var(--red-brand);
+    text-align: center;
+  }
+  .cart-bar-texto { flex: 1; text-align: left; }
+
+  /* Os botões flutuantes sobem para dar lugar à barra */
+  .chatbot-widget, a.whatsapp-float { transition: transform var(--dur-slow) var(--ease-out); }
+  .tem-itens:not(.chat-aberto) .chatbot-widget,
+  .tem-itens:not(.chat-aberto) a.whatsapp-float { transform: translateY(-60px); }
+  .tem-itens .footer { padding-bottom: 72px; }
+
+  /* O balão some ao rolar: ficava por cima do botão Adicionar */
+  .chat-label { transition: opacity var(--dur-fast) var(--ease-standard), visibility 0s linear var(--dur-fast); }
+  .navbar.scrolled ~ .chatbot-widget .chat-label { opacity: 0; visibility: hidden; }
 }

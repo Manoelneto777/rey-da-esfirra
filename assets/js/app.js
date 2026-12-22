@@ -70,6 +70,20 @@ const Camada = (() => {
 
 // ── Namespace UI (utilitários compartilhados) ────
 const UI = (() => {
+  const movimentoReduzido = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /** Valor de `behavior` para scroll feito por JS (o CSS não o controla). */
+  const rolagem = () => (movimentoReduzido.matches ? "auto" : "smooth");
+
+  /**
+   * Anima com a Web Animations API. Resolve ao terminar; se a pessoa prefere
+   * menos movimento, resolve na hora sem animar.
+   */
+  function animar(el, quadros, { duracao = 240, easing = "cubic-bezier(0.22, 1, 0.36, 1)", ...resto } = {}) {
+    if (!el?.animate || movimentoReduzido.matches) return Promise.resolve();
+    return el.animate(quadros, { duration: duracao, easing, ...resto }).finished.catch(() => {});
+  }
+
   function toast(icon, mensagem, tipo = "info") {
     const container = document.getElementById("toastContainer");
     if (!container) return;
@@ -87,36 +101,60 @@ const UI = (() => {
     el.appendChild(body);
     container.appendChild(el);
     setTimeout(() => {
-      el.style.transition = "opacity .3s, transform .3s";
-      el.style.opacity = "0";
-      el.style.transform = "translateX(20px)";
-      setTimeout(() => el.remove(), 320);
+      animar(el, [{ opacity: 1 }, { opacity: 0, transform: "translateY(-12px)" }], {
+        duracao: 160,
+        easing: "cubic-bezier(0.4, 0, 1, 1)",
+        fill: "forwards",
+      }).then(() => el.remove());
     }, 4200);
   }
 
   function initScrollReveal() {
-    if (!("IntersectionObserver" in window)) return;
+    if (!("IntersectionObserver" in window) || movimentoReduzido.matches) return;
     const obs = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => {
-          if (!e.isIntersecting) return;
-          e.target.style.opacity = "1";
-          e.target.style.transform = "translateY(0)";
-          obs.unobserve(e.target);
+        entries.forEach(({ isIntersecting, target }) => {
+          if (!isIntersecting) return;
+          obs.unobserve(target);
+          target.classList.add("is-visible");
+          // Depois de revelado, devolve o elemento às transições normais (hover).
+          target.addEventListener("transitionend", (e) => {
+            if (e.target === target && e.propertyName === "transform")
+              target.classList.remove("reveal", "is-visible");
+          });
         });
       },
       { threshold: 0.1 },
     );
     document
-      .querySelectorAll(".feat-item, .info-item, .review-card, .sb")
-      .forEach((el, i) => {
-        el.style.opacity = "0";
-        el.style.transform = "translateY(20px)";
-        el.style.transition = `opacity .5s ease ${i * 0.08}s, transform .5s ease ${i * 0.08}s`;
+      .querySelectorAll(".header-moderno, .cta-inner, .info-item, .review-card")
+      .forEach((el) => {
+        const irmaos = [...el.parentElement.children].filter((f) => f.className === el.className);
+        el.style.setProperty("--i", irmaos.indexOf(el));
+        el.classList.add("reveal");
         obs.observe(el);
       });
   }
-  return { toast, initScrollReveal };
+
+  /** Vídeo do hero: parado para quem prefere menos movimento e fora da tela. */
+  function initVideo() {
+    const video = document.querySelector(".bg-video");
+    if (!video) return;
+    let naTela = true;
+    const atualizar = () => {
+      if (naTela && !movimentoReduzido.matches) video.play().catch(() => {});
+      else video.pause();
+    };
+    movimentoReduzido.addEventListener("change", atualizar);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => {
+        naTela = e.isIntersecting;
+        atualizar();
+      }).observe(video);
+    } else atualizar();
+  }
+
+  return { toast, animar, rolagem, initScrollReveal, initVideo };
 })();
 
 // ── Cardápio ────────────────────────────────────
@@ -130,7 +168,13 @@ const Cardapio = (() => {
     } catch (err) {
       const grid = document.getElementById("produtosGrid");
       if (!grid) return;
-      grid.innerHTML = `<div class="loading-state" style="color:#ff6b4a">⚠️ Erro ao carregar o cardápio.</div>`;
+      grid.innerHTML = `
+        <div class="loading-state" role="alert">
+          <p>Não foi possível carregar o cardápio.</p>
+          <button type="button" class="btn btn-primary" id="btnRecarregar">Tentar de novo</button>
+        </div>`;
+      document.getElementById("cardapioCount").textContent = "Cardápio indisponível";
+      document.getElementById("btnRecarregar").addEventListener("click", carregar);
     }
   }
 
@@ -152,7 +196,10 @@ const Cardapio = (() => {
       const preco = parseFloat(p.preco).toFixed(2).replace(".", ",");
       const card = document.createElement("div");
       card.className = "produto-card";
-      card.style.animationDelay = `${i * 0.04}s`;
+      if (i < 6) {
+        card.classList.add("entra");
+        card.style.setProperty("--i", i);
+      }
       // Valores do banco são escapados com esc() antes de entrar no HTML.
       const nome = esc(p.nome);
       const desc = esc(p.descricao || "");
@@ -195,13 +242,21 @@ const Cardapio = (() => {
   function initFiltros() {
     document
       .getElementById("categoriasInner")
-      ?.addEventListener("click", async (e) => {
+      ?.addEventListener("click", (e) => {
         const btn = e.target.closest(".cat-pill");
         if (!btn) return;
         document
           .querySelectorAll(".cat-pill")
-          .forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
+          .forEach((b) => {
+            b.classList.toggle("active", b === btn);
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+        // Centraliza a pílula escolhida na faixa (só há rolagem no celular)
+        const faixa = e.currentTarget;
+        faixa.scrollTo({
+          left: btn.offsetLeft - (faixa.clientWidth - btn.offsetWidth) / 2,
+          behavior: UI.rolagem(),
+        });
         const cat = btn.dataset.cat;
         const filtrados =
           cat === "Todos"
@@ -209,8 +264,8 @@ const Cardapio = (() => {
             : todosProdutos.filter((p) => p.categoria === cat);
         renderizar(filtrados);
         document
-          .getElementById("categoriasScroll")
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          .getElementById("produtosGrid")
+          ?.scrollIntoView({ behavior: UI.rolagem(), block: "start" });
       });
   }
   return { carregar, initFiltros };
@@ -220,7 +275,9 @@ const Cardapio = (() => {
 const CartUI = (() => {
   function init() {
   document.getElementById("cartToggle")?.addEventListener("click", abrir);
+  document.getElementById("cartBar")?.addEventListener("click", abrir);
   document.getElementById("cartClose")?.addEventListener("click", fechar);
+  document.getElementById("btnVoltarVazio")?.addEventListener("click", fechar);
   document.getElementById("cartOverlay")?.addEventListener("click", fechar);
   window.addEventListener("cart:update", (e) => _renderizar(e.detail));
 
@@ -275,20 +332,108 @@ const CartUI = (() => {
     );
   }
 
-  // A lista é recriada a cada mudança; devolve o foco ao mesmo botão.
-  function _restaurarFoco(acao, id) {
-    const alvo =
-      document.querySelector(`#cartItems [data-acao="${acao}"][data-id="${id}"]`) ||
-      document.getElementById("cartClose");
-    alvo?.focus({ preventScroll: true });
+  // ── Lista: cria, atualiza ou remove só o que mudou ──
+  const _aberto = () =>
+    document.getElementById("cartSidebar")?.classList.contains("open");
+
+  function _criarItem(item) {
+    const el = document.createElement("div");
+    el.className = "cart-item";
+    el.dataset.item = item.produto_id;
+    const nome = esc(item.nome);
+    const img = esc(item.imagem || "carne.webp");
+    const id = Number(item.produto_id);
+    // Botões usam data-acao/data-id; o clique é tratado por delegação.
+    el.innerHTML = `
+      <div class="ci-img">
+        <img src="assets/images/${img}" onerror="this.onerror=null; this.src='assets/images/carne.webp'" alt="">
+      </div>
+      <div class="ci-info">
+        <div class="ci-nome">${nome}</div>
+        <div class="ci-preco"></div>
+      </div>
+      <div class="ci-controls">
+        <button type="button" class="ci-btn" data-acao="dec" data-id="${id}" aria-label="Diminuir quantidade de ${nome}">−</button>
+        <span class="ci-qty"></span>
+        <button type="button" class="ci-btn" data-acao="inc" data-id="${id}" aria-label="Aumentar quantidade de ${nome}">+</button>
+        <button type="button" class="ci-del" data-acao="del" data-id="${id}" aria-label="Remover ${nome}">✕</button>
+      </div>`;
+    return el;
+  }
+
+  function _atualizarItem(el, item) {
+    const qtd = el.querySelector(".ci-qty");
+    const mudou = qtd.textContent && qtd.textContent !== String(item.quantidade);
+    qtd.textContent = item.quantidade;
+    el.querySelector(".ci-preco").textContent = brl(item.preco * item.quantidade);
+    if (mudou && _aberto())
+      UI.animar(qtd, [{ transform: "scale(1.3)" }, { transform: "none" }], { duracao: 160 });
+  }
+
+  /** Tira o item da lista: ele sai de lado e os de baixo sobem até o lugar. */
+  function _removerItem(lista, el) {
+    if (el.contains(document.activeElement)) {
+      // Ignora itens que também estão saindo: eles não aceitam foco.
+      const itens = [...lista.querySelectorAll(".cart-item:not(.saindo)")];
+      const pos = itens.indexOf(el);
+      const vizinho = itens[pos + 1] || itens[pos - 1];
+      (vizinho?.querySelector(".ci-del") || document.getElementById("cartClose"))
+        ?.focus({ preventScroll: true });
+    }
+    if (!_aberto()) {
+      el.remove();
+      return;
+    }
+    el.classList.add("saindo");
+    el.inert = true;
+    UI.animar(el, [{ opacity: 1 }, { opacity: 0, transform: "translateX(24px)" }], {
+      duracao: 160,
+      easing: "cubic-bezier(0.4, 0, 1, 1)",
+      fill: "forwards",
+    }).then(() => {
+      const restantes = [...lista.querySelectorAll(".cart-item:not(.saindo)")];
+      const antes = restantes.map((r) => r.getBoundingClientRect().top);
+      el.remove();
+      const deltas = restantes.map((r, i) => antes[i] - r.getBoundingClientRect().top);
+      restantes.forEach((r, i) => {
+        if (deltas[i])
+          UI.animar(r, [{ transform: `translateY(${deltas[i]}px)` }, { transform: "none" }]);
+      });
+      _atualizarVazio(lista);
+    });
+  }
+
+  function _atualizarVazio(lista) {
+    const vazio = document.getElementById("cartVazio");
+    if (vazio) vazio.hidden = lista.querySelector(".cart-item") !== null;
+  }
+
+  let _unidadesAntes = null;
+
+  /** Badge da navbar e barra do celular. */
+  function _atualizarIndicadores(unidades, total) {
+    const badge = document.getElementById("cartBadge");
+    const texto = `${unidades} ${unidades === 1 ? "item" : "itens"}`;
+    if (badge) badge.textContent = unidades;
+    document.getElementById("cartToggle")?.setAttribute("aria-label", `Abrir carrinho, ${texto}`);
+    document.body.classList.toggle("tem-itens", unidades > 0);
+
+    if (unidades > 0) {
+      document.getElementById("cartBarQtd").textContent = unidades;
+      document.getElementById("cartBarTotal").textContent = brl(total);
+      document.getElementById("cartBar").setAttribute("aria-label", `Ver pedido, ${texto}, ${brl(total)}`);
+    }
+    // Só comemora quando algo entra; não no carregamento da página.
+    if (_unidadesAntes !== null && unidades > _unidadesAntes) {
+      const pop = [{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }];
+      UI.animar(badge, pop);
+      UI.animar(document.getElementById("cartBarQtd"), pop);
+    }
+    _unidadesAntes = unidades;
   }
 
   function _renderizar({ itens, total, unidades }) {
-    const badge = document.getElementById("cartBadge");
-    if (badge) badge.textContent = unidades;
-    document
-      .getElementById("cartToggle")
-      ?.setAttribute("aria-label", `Abrir carrinho, ${unidades} ${unidades === 1 ? "item" : "itens"}`);
+    _atualizarIndicadores(unidades, total);
 
     // 1. O Subtítulo do topo (Logo abaixo do título principal)
     const sub = document.getElementById("cartHeaderSub");
@@ -302,59 +447,22 @@ const CartUI = (() => {
     const footerEl = document.getElementById("cartFooter");
     if (!itemsEl) return;
 
-    const focado = itemsEl.contains(document.activeElement)
-      ? { ...document.activeElement.dataset }
-      : null;
-    const rolagem = itemsEl.scrollTop;
+    const porId = new Map(
+      [...itemsEl.querySelectorAll(".cart-item:not(.saindo)")].map((el) => [el.dataset.item, el]),
+    );
+    itens.forEach((item) => {
+      const id = String(item.produto_id);
+      const el = porId.get(id) || itemsEl.appendChild(_criarItem(item));
+      _atualizarItem(el, item);
+      porId.delete(id);
+    });
+    porId.forEach((el) => _removerItem(itemsEl, el)); // sobrou = saiu do carrinho
+    _atualizarVazio(itemsEl);
 
-    itemsEl.innerHTML = "";
-
-    // 2. O miolo do carrinho quando está totalmente zerado
     if (!itens.length) {
-      itemsEl.innerHTML = `
-        <div class="cart-empty" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; text-align: center;">
-          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#cccccc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 16px;">
-            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <path d="M16 10a4 4 0 0 1-8 0"></path>
-          </svg>
-          <p style="color: var(--text-main); font-weight: 800; font-size: 1.2rem; margin-bottom: 4px;">Bateu a fome? 🍕</p>
-          <small style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 16px;">Escolha suas esfirras favoritas para começarmos!</small>
-          <button type="button" class="btn-voltar-compras" id="btnVoltarVazio">&larr; Ver Cardápio</button>
-        </div>`;
-
-      document
-        .getElementById("btnVoltarVazio")
-        ?.addEventListener("click", fechar);
-
       if (footerEl) footerEl.style.display = "none";
-      if (focado) document.getElementById("cartClose")?.focus({ preventScroll: true });
       return;
     }
-
-    itens.forEach((item) => {
-      const el = document.createElement("div");
-      el.className = "cart-item";
-      const nome = esc(item.nome);
-      const img = esc(item.imagem || "carne.webp");
-      // Botões usam data-acao/data-id; o clique é tratado por delegação.
-      el.innerHTML = `
-        <div class="ci-img">
-          <img src="assets/images/${img}" onerror="this.onerror=null; this.src='assets/images/carne.webp'" alt="${nome}">
-        </div>
-        <div class="ci-info">
-          <div class="ci-nome">${nome}</div>
-          <div class="ci-preco">${brl(item.preco * item.quantidade)}</div>
-        </div>
-        <div class="ci-controls">
-          <button class="ci-btn" data-acao="dec" data-id="${item.produto_id}" aria-label="Diminuir quantidade de ${nome}">−</button>
-          <span class="ci-qty">${item.quantidade}</span>
-          <button class="ci-btn" data-acao="inc" data-id="${item.produto_id}" aria-label="Aumentar quantidade de ${nome}">+</button>
-          <button class="ci-del" data-acao="del" data-id="${item.produto_id}" aria-label="Remover ${nome}">✕</button>
-        </div>`;
-
-      itemsEl.appendChild(el);
-    });
 
     if (footerEl) {
       footerEl.style.display = "block";
@@ -384,9 +492,6 @@ const CartUI = (() => {
         <button type="button" class="btn-voltar-compras" id="btnVoltarCompras">&larr; Continuar comprando</button>
       `;
     }
-
-    itemsEl.scrollTop = rolagem;
-    if (focado?.acao) _restaurarFoco(focado.acao, focado.id);
   }
 
   // ── O fechamento correto e o retorno do módulo ──
@@ -432,7 +537,7 @@ const Navbar = (() => {
         const el = document.getElementById(id);
         if (el) {
           e.preventDefault();
-          el.scrollIntoView({ behavior: "smooth" });
+          el.scrollIntoView({ behavior: UI.rolagem() });
         }
       });
     });
@@ -499,6 +604,7 @@ document.addEventListener("DOMContentLoaded", () => {
   Cardapio.initFiltros();
   Cardapio.carregar();
   UI.initScrollReveal();
+  UI.initVideo();
 
   document
     .querySelector(".mapa-card")

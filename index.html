@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/style.css?v=14" />
+  <link rel="stylesheet" href="assets/css/style.css?v=15" />
   
 
   <!-- Font Awesome removido: os ícones sociais agora são SVG inline (mais leve). -->
@@ -52,6 +52,7 @@
     <div class="hero-content">
       <h1 class="hero-title">A melhor esfirra do Recôncavo</h1>
       <p class="hero-sub">Massa artesanal, forno a lenha e entrega rápida em Capoeiruçu.</p>
+      <a href="#cardapio" class="btn btn-hero">Ver cardápio</a>
     </div>
 
   </section>
@@ -64,27 +65,56 @@
       <div class="cardapio-header">
         <div class="section-eyebrow">Direto do Forno</div>
         <h2 class="section-title">Nosso <span class="gold" style="color: var(--red-brand);">Cardápio</span></h2>
-        <div class="cardapio-count" id="cardapioCount">Carregando opções...</div>
+        <div class="cardapio-count" id="cardapioCount" role="status">Carregando opções...</div>
       </div>
 
       <!-- BOTÕES AQUI: Logo abaixo do título e antes das esfirras -->
       <div class="categorias-filtros" id="categoriasScroll">
         <div class="categorias-inner" id="categoriasInner">
-          <button class="cat-pill active" data-cat="Todos">Cardápio Completo</button>
-          <button class="cat-pill" data-cat="Tradicionais">Tradicionais</button>
-          <button class="cat-pill" data-cat="Especiais">Especiais</button>
-          <button class="cat-pill" data-cat="Premium">Premium</button>
-          <button class="cat-pill" data-cat="Doces">Doces</button>
-          <button class="cat-pill" data-cat="Combos">Combos da Galera</button>
-          <button class="cat-pill" data-cat="Bebidas">Bebidas</button>
+          <button type="button" class="cat-pill active" aria-pressed="true" data-cat="Todos">Cardápio Completo</button>
+          <button type="button" class="cat-pill" aria-pressed="false" data-cat="Tradicionais">Tradicionais</button>
+          <button type="button" class="cat-pill" aria-pressed="false" data-cat="Especiais">Especiais</button>
+          <button type="button" class="cat-pill" aria-pressed="false" data-cat="Premium">Premium</button>
+          <button type="button" class="cat-pill" aria-pressed="false" data-cat="Doces">Doces</button>
+          <button type="button" class="cat-pill" aria-pressed="false" data-cat="Combos">Combos da Galera</button>
+          <button type="button" class="cat-pill" aria-pressed="false" data-cat="Bebidas">Bebidas</button>
         </div>
       </div>
 
       <!-- Vitrine de Produtos -->
       <div class="produtos-grid" id="produtosGrid">
-        <div class="loading-state">
-          <div class="spinner"></div>
-          <span>Preparando o cardápio...</span>
+        <!-- Skeleton: substituído por Cardapio.renderizar() -->
+        <div class="produto-card skeleton" aria-hidden="true">
+          <div class="produto-img-wrap"></div>
+          <div class="produto-body">
+            <div class="sk-linha"></div>
+            <div class="sk-linha curta"></div>
+            <div class="sk-botao"></div>
+          </div>
+        </div>
+        <div class="produto-card skeleton" aria-hidden="true">
+          <div class="produto-img-wrap"></div>
+          <div class="produto-body">
+            <div class="sk-linha"></div>
+            <div class="sk-linha curta"></div>
+            <div class="sk-botao"></div>
+          </div>
+        </div>
+        <div class="produto-card skeleton" aria-hidden="true">
+          <div class="produto-img-wrap"></div>
+          <div class="produto-body">
+            <div class="sk-linha"></div>
+            <div class="sk-linha curta"></div>
+            <div class="sk-botao"></div>
+          </div>
+        </div>
+        <div class="produto-card skeleton" aria-hidden="true">
+          <div class="produto-img-wrap"></div>
+          <div class="produto-body">
+            <div class="sk-linha"></div>
+            <div class="sk-linha curta"></div>
+            <div class="sk-botao"></div>
+          </div>
         </div>
       </div>
       
@@ -235,6 +265,13 @@
   </div>
 </footer>
 
+<!-- Atalho do pedido no celular; aparece quando há itens (CartUI, app.js) -->
+<button type="button" class="cart-bar" id="cartBar">
+  <span class="cart-bar-qtd" id="cartBarQtd">0</span>
+  <span class="cart-bar-texto">Ver pedido</span>
+  <span id="cartBarTotal"></span>
+</button>
+
 <div class="cart-overlay" id="cartOverlay"></div>
 <aside class="cart-sidebar" id="cartSidebar" role="dialog" aria-modal="true" aria-label="Carrinho de compras" inert>
   <div class="cart-header">
@@ -244,7 +281,18 @@
     </div>
     <button class="cart-close" id="cartClose" aria-label="Fechar carrinho">✕</button>
   </div>
-  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-items" id="cartItems">
+    <div class="cart-empty" id="cartVazio">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#cccccc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <path d="M16 10a4 4 0 0 1-8 0"></path>
+      </svg>
+      <p>Bateu a fome? 🍕</p>
+      <small>Escolha suas esfirras favoritas para começarmos!</small>
+      <button type="button" class="btn-voltar-compras" id="btnVoltarVazio">&larr; Ver Cardápio</button>
+    </div>
+  </div>
   <!-- Conteúdo montado por CartUI (app.js) -->
   <div class="cart-footer" id="cartFooter" style="display:none"></div>
 </aside>
@@ -328,11 +376,11 @@
 
 <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-<script src="assets/js/api.js?v=14"></script>
-<script src="assets/js/cart.js?v=14"></script>
-<script src="assets/js/pedido.js?v=14"></script>
-<script src="assets/js/app.js?v=14"></script>
-<script src="assets/js/chatbot.js?v=14"></script>
+<script src="assets/js/api.js?v=15"></script>
+<script src="assets/js/cart.js?v=15"></script>
+<script src="assets/js/pedido.js?v=15"></script>
+<script src="assets/js/app.js?v=15"></script>
+<script src="assets/js/chatbot.js?v=15"></script>
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
