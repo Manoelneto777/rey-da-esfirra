@@ -55,7 +55,7 @@
     });
     const json = await res.json();
     if (res.status === 401) mostrarLogin();
-    if (!json.sucesso) throw Object.assign(new Error(json.erro || "Erro inesperado."), { status: res.status });
+    if (!json.sucesso) throw Object.assign(new Error(json.erro || "Erro inesperado."), { status: res.status, campos: json.campos });
     return json;
   }
 
@@ -71,6 +71,27 @@
       botao.disabled = false;
       versao++;
     }
+  }
+
+  /** Ações que não devem acontecer por engano pedem um segundo toque. */
+  function doisToques(botao, acao) {
+    const rotulo = botao.textContent;
+    let volta;
+    const desarmar = () => {
+      clearTimeout(volta);
+      delete botao.dataset.certeza;
+      botao.textContent = rotulo;
+    };
+    botao.addEventListener("click", () => {
+      if (botao.dataset.certeza) {
+        desarmar();
+        acao();
+        return;
+      }
+      botao.dataset.certeza = "1";
+      botao.textContent = "Toque para confirmar";
+      volta = setTimeout(desarmar, 4000);
+    });
   }
 
   // ── Som ─────────────────────────────────────────
@@ -140,6 +161,7 @@
     document.title = "Painel — Rey da Esfirra";
     // Não deixa dados de clientes na página depois de sair
     ["listaNovos", "listaAndamento", "listaEncerrados"].forEach((id) => $(id).replaceChildren());
+    if ($("dialogoProduto").open) $("dialogoProduto").close();
     $("telaPainel").hidden = true;
     $("telaLogin").hidden = false;
     $("loginAviso").hidden = configurada;
@@ -341,22 +363,8 @@
     }
 
     if (etapa.proxima) {
-      // Cancelar pede um segundo toque
       const b = el("button", { type: "button", className: "p-cancelar", textContent: "Cancelar" });
-      let volta;
-      b.addEventListener("click", () => {
-        if (b.dataset.certeza) {
-          clearTimeout(volta);
-          mudar(b, "cancelado");
-          return;
-        }
-        b.dataset.certeza = "1";
-        b.textContent = "Toque para confirmar";
-        volta = setTimeout(() => {
-          delete b.dataset.certeza;
-          b.textContent = "Cancelar";
-        }, 4000);
-      });
+      doisToques(b, () => mudar(b, "cancelado"));
       area.append(b);
     }
     return area;
@@ -374,11 +382,14 @@
 
   async function carregarProdutos() {
     try {
-      const { produtos } = await api("produtos");
-      const grupos = new Map();
+      const { produtos, categorias } = await api("produtos");
+      if ($("prodCategoria").options.length === 0) {
+        $("prodCategoria").append(new Option("Escolha…", ""), ...categorias.map((c) => new Option(c, c)));
+      }
+      const grupos = new Map(categorias.map((c) => [c, []]));
       produtos.forEach((p) => grupos.set(p.categoria, [...(grupos.get(p.categoria) ?? []), p]));
       $("listaProdutos").replaceChildren(
-        ...[...grupos].map(([categoria, itens]) =>
+        ...[...grupos].filter(([, itens]) => itens.length).map(([categoria, itens]) =>
           el("section", {}, el("h2", { textContent: categoria }), el("ul", { className: "p-produtos" }, ...itens.map(linhaProduto))),
         ),
       );
@@ -389,12 +400,17 @@
 
   function linhaProduto(p) {
     const botao = el("button", { type: "button", className: "p-chave" });
+    const editar = el("button", { type: "button", className: "p-editar", textContent: "Editar" });
+    editar.dataset.editar = p.id;
+    editar.setAttribute("aria-label", `Editar ${p.nome}, ${brl(p.preco)}`);
+    editar.addEventListener("click", () => abrirProduto(p));
     const linha = el("li", {},
+      el("img", { src: fotoDe(p.imagem, true), alt: "", width: 64, height: 48, loading: "lazy" }),
       el("div", {},
         el("strong", { textContent: p.nome }),
         el("span", { textContent: `${brl(p.preco)}${p.descricao ? ` · ${p.descricao}` : ""}` }),
       ),
-      botao,
+      el("div", { className: "p-item-acoes" }, editar, botao),
     );
     const mostrar = () => {
       linha.classList.toggle("esgotado", !p.disponivel);
@@ -413,6 +429,149 @@
     mostrar();
     return linha;
   }
+
+  const fotoDe = (imagem, pequena) => `assets/images/${pequena ? "480/" : ""}${imagem || "carne.webp"}`;
+
+  // ── Formulário de produto ───────────────────────
+  const CAMPOS_PRODUTO = {
+    nome: "prodNome", preco: "prodPreco", categoria: "prodCategoria", descricao: "prodDescricao", foto: "prodFoto",
+  };
+  let editando = null; // produto aberto no formulário, ou null se for novo
+  let foto = null; // { grande, pequena } em base64, já reduzidas
+
+  function abrirProduto(p = null) {
+    editando = p;
+    foto = null;
+    $("formProduto").reset();
+    mostrarErros();
+    $("tProduto").textContent = p ? "Editar produto" : "Novo produto";
+    $("prodFotoDica").textContent = p ? "(deixe em branco para manter)" : "*";
+    $("btnExcluirProduto").hidden = !p;
+    $("prodPrevia").hidden = !p;
+    if (p) {
+      $("prodNome").value = p.nome;
+      $("prodPreco").value = p.preco.toFixed(2).replace(".", ",");
+      $("prodCategoria").value = p.categoria;
+      $("prodDescricao").value = p.descricao ?? "";
+      $("prodPrevia").src = fotoDe(p.imagem);
+    }
+    $("dialogoProduto").showModal();
+  }
+
+  function mostrarErros(campos = {}, geral = "") {
+    Object.entries(CAMPOS_PRODUTO).forEach(([campo, id]) => {
+      $(`${id}Erro`).textContent = campos[campo] ?? "";
+      $(id).setAttribute("aria-invalid", String(Boolean(campos[campo])));
+    });
+    $("prodErro").textContent = geral;
+    const primeiro = Object.keys(CAMPOS_PRODUTO).find((c) => campos[c]);
+    if (primeiro) $(CAMPOS_PRODUTO[primeiro]).focus();
+  }
+
+  /** "1.250,00", "7,5" ou "7.50" → número; NaN se não for um valor. */
+  function lerPreco(texto) {
+    const t = texto.replace(/R\$|\s/g, "");
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t) || /^\d+(,\d{1,2})?$/.test(t)) {
+      return Number(t.replace(/\./g, "").replace(",", "."));
+    }
+    return /^\d+\.\d{1,2}$/.test(t) ? Number(t) : NaN;
+  }
+
+  /** Reduz a foto no navegador; também descarta dados como a localização. */
+  async function reduzir(imagem, largura) {
+    const escala = Math.min(1, largura / imagem.width);
+    const tela = el("canvas", {
+      width: Math.max(1, Math.round(imagem.width * escala)),
+      height: Math.max(1, Math.round(imagem.height * escala)),
+    });
+    const ctx = tela.getContext("2d");
+    ctx.fillStyle = "#ffffff"; // fundo de fotos transparentes
+    ctx.fillRect(0, 0, tela.width, tela.height);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(imagem, 0, 0, tela.width, tela.height);
+
+    const gerar = (tipo) => new Promise((ok) => tela.toBlob(ok, tipo, 0.82));
+    let blob = await gerar("image/webp");
+    if (blob?.type !== "image/webp") blob = await gerar("image/jpeg"); // Safari não gera WebP
+    return new Promise((ok, falha) => {
+      const leitor = new FileReader();
+      leitor.onload = () => ok(leitor.result);
+      leitor.onerror = falha;
+      leitor.readAsDataURL(blob);
+    });
+  }
+
+  $("prodFoto").addEventListener("change", async (e) => {
+    const arquivo = e.target.files[0];
+    if (!arquivo) return;
+    foto = null;
+    $("btnSalvarProduto").disabled = true; // evita salvar antes de a foto ficar pronta
+    try {
+      const imagem = await createImageBitmap(arquivo, { imageOrientation: "from-image" });
+      if (imagem.height > imagem.width * 2.9) throw new Error("proporção");
+      const grande = await reduzir(imagem, 960);
+      const pequena = await reduzir(imagem, 480);
+      imagem.close();
+      foto = { grande: grande.split(",")[1], pequena: pequena.split(",")[1] };
+      $("prodPrevia").src = grande;
+      $("prodPrevia").hidden = false;
+      $("prodFotoErro").textContent = "";
+    } catch {
+      e.target.value = "";
+      $("prodPrevia").hidden = !editando;
+      if (editando) $("prodPrevia").src = fotoDe(editando.imagem);
+      $("prodFotoErro").textContent = "Não consegui abrir esta imagem. Tente uma foto JPG ou PNG.";
+    } finally {
+      $("btnSalvarProduto").disabled = false;
+    }
+  });
+
+  $("formProduto").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const id = editando?.id;
+    const preco = lerPreco($("prodPreco").value);
+    mostrarErros();
+    executar($("btnSalvarProduto"), async () => {
+      try {
+        await api("salvar_produto", {
+          ...(id ? { id } : {}),
+          nome: $("prodNome").value,
+          descricao: $("prodDescricao").value,
+          categoria: $("prodCategoria").value,
+          preco: Number.isFinite(preco) ? preco : null,
+          foto,
+        });
+      } catch (erro) {
+        if (erro.status === 401) return;
+        mostrarErros(erro.campos, erro instanceof TypeError ? "Sem conexão. Tente de novo em instantes." : erro.message);
+        return;
+      }
+      await fecharProduto(id ? "Produto atualizado." : "Produto adicionado ao cardápio.", id);
+    });
+  });
+
+  doisToques($("btnExcluirProduto"), () =>
+    executar($("btnExcluirProduto"), async () => {
+      try {
+        await api("excluir_produto", { id: editando.id });
+      } catch (erro) {
+        if (erro.status === 401) return;
+        mostrarErros({}, erro instanceof TypeError ? "Sem conexão. Tente de novo em instantes." : erro.message);
+        return;
+      }
+      await fecharProduto("Produto excluído.");
+    }),
+  );
+
+  async function fecharProduto(mensagem, id) {
+    $("dialogoProduto").close();
+    avisar(mensagem);
+    await carregarProdutos();
+    (document.querySelector(`[data-editar="${id}"]`) ?? $("btnNovoProduto")).focus();
+  }
+
+  $("btnNovoProduto").addEventListener("click", () => abrirProduto());
+  $("btnFecharProduto").addEventListener("click", () => $("dialogoProduto").close());
 
   // ── Início ──────────────────────────────────────
   api("sessao")

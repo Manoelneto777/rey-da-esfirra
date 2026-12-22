@@ -17,7 +17,11 @@ e aumente `VERSAO` nesse módulo para pedir a escolha de novo.
 
 ## Fotos dos produtos
 
-Cada foto precisa de duas versões com o mesmo nome, em `.webp`: 960px de largura em `assets/images/`
+As fotos enviadas pelo painel já saem reduzidas e ficam em `assets/images/enviadas/` e
+`assets/images/480/enviadas/`. Essas pastas não vão para o Git: no servidor, o PHP precisa poder gravar
+em `assets/images/`, e o backup deve incluir as duas pastas além do banco.
+
+Para colocar fotos manualmente, cada foto precisa de duas versões com o mesmo nome, em `.webp`: 960px de largura em `assets/images/`
 e 480px em `assets/images/480/`. Sem a segunda, o site usa a primeira.
 
 ## Regras do pedido
@@ -31,8 +35,8 @@ pedidos. Para testar a qualquer hora, use `'IGNORAR_HORARIO' => true` no seu `Co
 
 ## Painel da loja
 
-`painel.html` mostra os pedidos, com aviso sonoro, e permite mudar a etapa, marcar item esgotado e
-pausar os pedidos. Para definir ou trocar a senha:
+`painel.html` mostra os pedidos, com aviso sonoro, e permite mudar a etapa, cadastrar e editar
+produtos com foto, marcar item esgotado e pausar os pedidos. Para definir ou trocar a senha:
 
 1. Rode `php ferramentas/gerar_senha.php` e digite a senha.
 2. Cole a linha gerada em `backend/Core/Config.local.php`, dentro do `return [ ... ]`.

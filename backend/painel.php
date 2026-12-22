@@ -9,6 +9,9 @@
  *   status  { id, de, para }     muda a etapa de um pedido
  *   produtos                     cardápio completo
  *   produto { id, disponivel }   marca item como disponível ou esgotado
+ *   salvar_produto { id?, nome, descricao, categoria, preco, foto? }
+ *                                cria (sem id) ou edita; foto = { grande, pequena }
+ *   excluir_produto { id }       só para itens que nunca foram pedidos
  *   pausar  { por }              30, 60 (minutos) ou "hoje"
  *   retomar
  */
@@ -16,6 +19,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 
+use Core\Foto;
 use Core\Limite;
 use Core\Loja;
 use Core\Sessao;
@@ -84,13 +88,60 @@ try {
             responder(['sucesso' => true]);
 
         case 'produtos':
-            responder(['sucesso' => true, 'produtos' => (new Produto())->listarParaPainel()]);
+            responder(['sucesso' => true, 'produtos' => (new Produto())->listarParaPainel(), 'categorias' => Produto::CATEGORIAS]);
 
         case 'produto':
             $disponivel = $body['disponivel'] ?? null;
             if (!is_bool($disponivel) || !(new Produto())->definirDisponivel($id, $disponivel)) {
                 responder(['sucesso' => false, 'erro' => 'Produto não encontrado.'], 422);
             }
+            responder(['sucesso' => true]);
+
+        case 'salvar_produto':
+            $modelo = new Produto();
+            $novo   = !isset($body['id']);
+            $atual  = $novo ? null : $modelo->findById($id);
+            if (!$novo && $atual === null) {
+                responder(['sucesso' => false, 'erro' => 'Produto não encontrado.'], 404);
+            }
+
+            [$dados, $erros] = $modelo->validar($body, $novo ? null : $id);
+            if ($novo && empty($body['foto'])) {
+                $erros['foto'] = 'Escolha uma foto.';
+            }
+            if ($erros) {
+                responder(['sucesso' => false, 'erro' => 'Confira os campos destacados.', 'campos' => $erros], 422);
+            }
+
+            if (!empty($body['foto'])) {
+                try {
+                    $dados['imagem'] = Foto::salvar($body['foto']);
+                } catch (\InvalidArgumentException $e) {
+                    responder(['sucesso' => false, 'erro' => $e->getMessage(), 'campos' => ['foto' => $e->getMessage()]], 422);
+                }
+            }
+            try {
+                $modelo->save($novo ? $dados : ['id' => $id] + $dados);
+            } catch (\Throwable $e) {
+                Foto::apagar($dados['imagem'] ?? null); // não deixa foto sem produto
+                throw $e;
+            }
+            if (isset($dados['imagem'])) {
+                Foto::apagar($atual['imagem'] ?? null);
+            }
+            responder(['sucesso' => true]);
+
+        case 'excluir_produto':
+            $modelo = new Produto();
+            $atual  = $modelo->findById($id);
+            if ($atual === null) {
+                responder(['sucesso' => false, 'erro' => 'Produto não encontrado.'], 404);
+            }
+            if ($modelo->jaFoiPedido($id)) {
+                responder(['sucesso' => false, 'erro' => 'Este item já teve pedidos e faz parte do histórico. Marque como esgotado.'], 409);
+            }
+            $modelo->delete($id); // a chave estrangeira barra se um pedido chegar agora
+            Foto::apagar($atual['imagem']);
             responder(['sucesso' => true]);
 
         case 'pausar':

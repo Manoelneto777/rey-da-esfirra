@@ -7,6 +7,8 @@
 # Repositório Git, banco e classes internas do backend
 RedirectMatch 404 /\.git(/|$)
 RedirectMatch 404 /(database|ferramentas|tests|vendor|backend/Core|backend/Models)(/|$)
+# Nada dentro de assets (inclui as fotos enviadas pelo painel) roda como PHP
+RedirectMatch 404 (?i)/assets/.*\.(php\d?|phtml|phar)
 
 Options -Indexes
 

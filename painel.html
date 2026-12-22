@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/style.css?v=18" />
-  <link rel="stylesheet" href="assets/css/painel.css?v=1" />
+  <link rel="stylesheet" href="assets/css/style.css?v=19" />
+  <link rel="stylesheet" href="assets/css/painel.css?v=2" />
 </head>
 <body class="painel">
 
@@ -75,14 +75,57 @@
     </div>
 
     <div id="abaCardapio" hidden>
-      <p class="p-dica">Itens esgotados somem do site até você marcar como disponível.</p>
+      <div class="p-cardapio-topo">
+        <p class="p-dica">Itens esgotados somem do site até você marcar como disponível.</p>
+        <button type="button" class="p-novo-item" id="btnNovoProduto">+ Novo produto</button>
+      </div>
       <div id="listaProdutos"></div>
     </div>
   </main>
 </div>
 
+<dialog class="p-dialogo" id="dialogoProduto" aria-labelledby="tProduto">
+  <form id="formProduto" novalidate>
+    <h2 id="tProduto">Novo produto</h2>
+    <div class="form-field">
+      <label for="prodNome">Nome *</label>
+      <input type="text" id="prodNome" maxlength="120" autocomplete="off" aria-describedby="prodNomeErro" />
+      <span class="form-erro" id="prodNomeErro"></span>
+    </div>
+    <div class="p-dupla">
+      <div class="form-field">
+        <label for="prodPreco">Preço (R$) *</label>
+        <input type="text" id="prodPreco" inputmode="decimal" maxlength="10" placeholder="7,50" autocomplete="off" aria-describedby="prodPrecoErro" />
+        <span class="form-erro" id="prodPrecoErro"></span>
+      </div>
+      <div class="form-field">
+        <label for="prodCategoria">Categoria *</label>
+        <select id="prodCategoria" aria-describedby="prodCategoriaErro"></select>
+        <span class="form-erro" id="prodCategoriaErro"></span>
+      </div>
+    </div>
+    <div class="form-field">
+      <label for="prodDescricao">Descrição</label>
+      <textarea id="prodDescricao" maxlength="300" rows="3" placeholder="Ingredientes, tamanho..." aria-describedby="prodDescricaoErro"></textarea>
+      <span class="form-erro" id="prodDescricaoErro"></span>
+    </div>
+    <div class="form-field">
+      <label for="prodFoto">Foto <span id="prodFotoDica">*</span></label>
+      <img class="p-previa" id="prodPrevia" alt="Prévia da foto no cardápio" hidden />
+      <input type="file" id="prodFoto" accept="image/*" aria-describedby="prodFotoErro" />
+      <span class="form-erro" id="prodFotoErro"></span>
+    </div>
+    <p class="form-erro" id="prodErro" role="alert"></p>
+    <div class="p-acoes">
+      <button type="submit" class="p-principal" id="btnSalvarProduto">Salvar</button>
+      <button type="button" id="btnFecharProduto">Voltar</button>
+      <button type="button" class="p-cancelar" id="btnExcluirProduto">Excluir</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast-container" id="avisos" aria-live="polite"></div>
 <noscript>O painel precisa de JavaScript.</noscript>
-<script defer src="assets/js/painel.js?v=1"></script>
+<script defer src="assets/js/painel.js?v=2"></script>
 </body>
 </html>

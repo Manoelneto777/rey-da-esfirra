@@ -10,3 +10,7 @@
 
 # Configuração local, com senhas e chaves
 /backend/Core/Config.local.php
+
+# Fotos enviadas pelo painel (faça backup delas junto com o banco)
+/assets/images/enviadas/
+/assets/images/480/enviadas/
