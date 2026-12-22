@@ -14,6 +14,20 @@ class Pedido extends Model
 {
     protected string $table = 'pedidos';
 
+    // Regras comerciais. O front espelha estes valores em cart.js (REGRAS),
+    // mas quem decide é sempre o servidor.
+    public const TAXA_ENTREGA   = 5.00;
+    public const FRETE_GRATIS   = 60.00; // subtotal a partir do qual não há taxa
+    public const PEDIDO_MINIMO  = 25.00; // sobre o subtotal, sem a taxa
+    public const MAX_QUANTIDADE = 99;    // por item
+    public const MAX_ITENS      = 50;    // linhas diferentes no pedido
+
+    /** Taxa de entrega aplicável ao subtotal informado. */
+    public static function taxaEntrega(float $subtotal): float
+    {
+        return $subtotal >= self::FRETE_GRATIS ? 0.0 : self::TAXA_ENTREGA;
+    }
+
     /**
      * Salva pedido + itens em transacao atomica.
      *
