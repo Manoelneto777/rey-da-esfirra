@@ -6,7 +6,7 @@
 
 # Repositório Git, banco e classes internas do backend
 RedirectMatch 404 /\.git(/|$)
-RedirectMatch 404 /(database|tests|vendor|backend/Core|backend/Models)(/|$)
+RedirectMatch 404 /(database|ferramentas|tests|vendor|backend/Core|backend/Models)(/|$)
 
 Options -Indexes
 

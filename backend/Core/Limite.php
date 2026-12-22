@@ -11,8 +11,13 @@ namespace Core;
 
 final class Limite
 {
-    /** Registra a requisição e informa se ela ainda cabe no limite. */
-    public static function permitir(string $acao, int $maximo, int $janelaSegundos): bool
+    /**
+     * Registra a requisição e informa se ela ainda cabe no limite.
+     *
+     * @param bool $seFalhar Resposta se o banco falhar: true não atrapalha o
+     *                       cliente; use false onde o limite é proteção (login).
+     */
+    public static function permitir(string $acao, int $maximo, int $janelaSegundos, bool $seFalhar = true): bool
     {
         $chave  = hash('sha256', $acao . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
         $janela = intdiv(time(), $janelaSegundos) * $janelaSegundos;
@@ -36,9 +41,8 @@ final class Limite
 
             return $total <= $maximo;
         } catch (\Throwable $e) {
-            // Falha no limitador não pode impedir um cliente de pedir.
             error_log('[limite] ' . $e->getMessage());
-            return true;
+            return $seFalhar;
         }
     }
 }

@@ -29,6 +29,17 @@ O horário de funcionamento fica em `GRADE`, em `backend/Core/Loja.php`. Fora de
 pedidos. Para testar a qualquer hora, use `'IGNORAR_HORARIO' => true` no seu `Config.local.php`
 (nunca no servidor).
 
+## Painel da loja
+
+`painel.html` mostra os pedidos, com aviso sonoro, e permite mudar a etapa, marcar item esgotado e
+pausar os pedidos. Para definir ou trocar a senha:
+
+1. Rode `php ferramentas/gerar_senha.php` e digite a senha.
+2. Cole a linha gerada em `backend/Core/Config.local.php`, dentro do `return [ ... ]`.
+
+Trocar a senha encerra as sessões abertas. Sem senha configurada, o painel fica desligado.
+Deixe a página aberta e visível na loja, com o som ativado. No servidor, use sempre HTTPS.
+
 ## Testes
 
 `php tests/chatbot.php` confere como o chatbot entende as mensagens e o horário da loja.

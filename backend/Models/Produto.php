@@ -51,4 +51,28 @@ class Produto extends Model
 
         return $stmt->fetchAll();
     }
+
+    /** Cardápio completo, incluindo os itens esgotados. */
+    public function listarParaPainel(): array
+    {
+        $produtos = $this->db->query(
+            "SELECT id, nome, descricao, categoria, preco, disponivel FROM {$this->table} ORDER BY categoria, nome, id"
+        )->fetchAll();
+
+        return array_map(static fn(array $p): array => [
+            'preco'      => (float) $p['preco'],
+            'disponivel' => (int) $p['disponivel'] === 1,
+        ] + $p, $produtos);
+    }
+
+    /** @return bool false se o produto não existir */
+    public function definirDisponivel(int $id, bool $disponivel): bool
+    {
+        if ($this->findById($id) === null) {
+            return false;
+        }
+        $this->update($id, ['disponivel' => (int) $disponivel]);
+
+        return true;
+    }
 }

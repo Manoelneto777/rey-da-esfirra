@@ -26,6 +26,16 @@ class Pedido extends Model
     /** Formas de pagamento na entrega (mesmos valores do ENUM no banco). */
     public const PAGAMENTOS = ['pix' => 'Pix', 'cartao' => 'cartão', 'dinheiro' => 'dinheiro'];
 
+    /** Etapas para onde cada status pode ir (inclui voltar uma etapa). */
+    public const ETAPAS = [
+        'novo'       => ['confirmado', 'cancelado'],
+        'confirmado' => ['em_preparo', 'novo', 'cancelado'],
+        'em_preparo' => ['saiu', 'confirmado', 'cancelado'],
+        'saiu'       => ['entregue', 'em_preparo', 'cancelado'],
+        'entregue'   => ['saiu'],
+        'cancelado'  => ['novo'],
+    ];
+
     /** "Pix, cartão ou dinheiro". */
     public static function textoPagamento(): string
     {
@@ -116,15 +126,48 @@ class Pedido extends Model
         ];
     }
 
-    /**
-     * Atualiza o status de um pedido.
-     *
-     * @param  int    $id
-     * @param  string $status
-     * @return int    Linhas afetadas
-     */
-    public function atualizarStatus(int $id, string $status): int
+    /** Pedidos abertos (de qualquer dia) e os encerrados hoje, com os itens. */
+    public function listarParaPainel(): array
     {
-        return $this->update($id, ['status' => $status]);
+        $pedidos = $this->db->query(
+            "SELECT id, nome_cliente, telefone, endereco, observacoes, total, forma_pagamento, troco_para, status,
+                    UNIX_TIMESTAMP(criado_em) AS criado_em
+               FROM {$this->table}
+              WHERE status NOT IN ('entregue', 'cancelado') OR criado_em >= CURDATE()
+              ORDER BY id"
+        )->fetchAll();
+        if (!$pedidos) {
+            return [];
+        }
+
+        $ids   = implode(',', array_map('intval', array_column($pedidos, 'id')));
+        $itens = $this->db->query(
+            "SELECT i.pedido_id, p.nome, i.quantidade
+               FROM pedido_itens i JOIN produtos p ON p.id = i.produto_id
+              WHERE i.pedido_id IN ({$ids}) ORDER BY i.id"
+        )->fetchAll();
+
+        $porPedido = [];
+        foreach ($itens as $i) {
+            $porPedido[$i['pedido_id']][] = ['nome' => $i['nome'], 'quantidade' => (int) $i['quantidade']];
+        }
+
+        return array_map(static fn(array $p): array => [
+            'total'      => (float) $p['total'],
+            'troco_para' => $p['troco_para'] !== null ? (float) $p['troco_para'] : null,
+            'itens'      => $porPedido[$p['id']] ?? [],
+        ] + $p, $pedidos);
+    }
+
+    /**
+     * Muda a etapa, se o pedido ainda estiver em `$de`. Isso evita que dois
+     * aparelhos avancem o mesmo pedido duas vezes.
+     */
+    public function mudarStatus(int $id, string $de, string $para): bool
+    {
+        $stmt = $this->db->prepare("UPDATE {$this->table} SET status = :para WHERE id = :id AND status = :de");
+        $stmt->execute([':para' => $para, ':id' => $id, ':de' => $de]);
+
+        return $stmt->rowCount() === 1;
     }
 }

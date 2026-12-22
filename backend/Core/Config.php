@@ -33,6 +33,9 @@ final class Config
         'CHATBOT_TIMEOUT'    => 12, // segundos, somando as duas tentativas
         'CHATBOT_HISTORICO'  => 8,  // mensagens anteriores enviadas à IA
 
+        // Painel da loja: gere com ferramentas/gerar_senha.php. Vazio = painel desligado.
+        'PAINEL_SENHA_HASH' => '',
+
         // Aplicação
         'APP_DEBUG'      => false,
         'IGNORAR_HORARIO' => false, // true aceita pedidos com a loja fechada (só para testes)

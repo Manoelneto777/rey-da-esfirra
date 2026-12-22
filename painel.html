@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel — Rey da Esfirra</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css?v=18" />
+  <link rel="stylesheet" href="assets/css/painel.css?v=1" />
+</head>
+<body class="painel">
+
+<main class="login" id="telaLogin" hidden>
+  <form class="login-caixa" id="formLogin">
+    <img src="assets/images/logo.png" alt="" width="72" height="72">
+    <h1>Painel da loja</h1>
+    <p id="loginAviso" hidden>O painel ainda não tem senha. Rode <code>php ferramentas/gerar_senha.php</code> e siga as instruções.</p>
+    <div class="form-field" id="loginCampos">
+      <label for="senha">Senha</label>
+      <input type="password" id="senha" autocomplete="current-password" required aria-describedby="loginErro" />
+      <span class="form-erro" id="loginErro" role="alert"></span>
+      <button type="submit" class="btn btn-primary">Entrar</button>
+    </div>
+  </form>
+</main>
+
+<div id="telaPainel" hidden>
+  <header class="p-topo">
+    <h1>Rey da Esfirra</h1>
+    <nav class="p-abas" aria-label="Seções do painel">
+      <button type="button" data-aba="pedidos" aria-pressed="true">Pedidos</button>
+      <button type="button" data-aba="cardapio" aria-pressed="false">Cardápio</button>
+    </nav>
+    <div class="p-topo-acoes">
+      <button type="button" id="btnSom" aria-pressed="false">Ativar som</button>
+      <button type="button" id="btnSair">Sair</button>
+    </div>
+  </header>
+
+  <p class="p-alerta" id="avisoConexao" role="alert" hidden>Sem conexão. A lista pode estar desatualizada; tentando de novo…</p>
+
+  <section class="p-loja" id="loja" aria-label="Situação da loja">
+    <p id="lojaTexto" role="status"></p>
+    <div class="p-loja-acoes" id="lojaPausar">
+      <span>Pausar pedidos:</span>
+      <button type="button" data-pausa="30">30 min</button>
+      <button type="button" data-pausa="60">1 hora</button>
+      <button type="button" data-pausa="hoje">Até amanhã</button>
+    </div>
+    <button type="button" class="p-retomar" id="btnRetomar" hidden>Voltar a receber pedidos</button>
+  </section>
+
+  <main>
+    <div id="abaPedidos">
+      <p class="sr-only" id="avisoNovos" role="status"></p>
+      <section aria-labelledby="tNovos">
+        <h2 id="tNovos">Novos <span class="p-conta" id="contaNovos">0</span></h2>
+        <div class="p-grade" id="listaNovos"></div>
+        <p class="p-vazio" id="vazioNovos">Nenhum pedido novo.</p>
+      </section>
+      <section aria-labelledby="tAndamento">
+        <h2 id="tAndamento">Em andamento <span class="p-conta" id="contaAndamento">0</span></h2>
+        <div class="p-grade" id="listaAndamento"></div>
+        <p class="p-vazio" id="vazioAndamento">Nada em andamento.</p>
+      </section>
+      <details class="p-encerrados">
+        <summary>Encerrados hoje <span class="p-conta" id="contaEncerrados">0</span></summary>
+        <div class="p-grade" id="listaEncerrados"></div>
+        <p class="p-vazio" id="vazioEncerrados">Nenhum pedido encerrado hoje.</p>
+      </details>
+    </div>
+
+    <div id="abaCardapio" hidden>
+      <p class="p-dica">Itens esgotados somem do site até você marcar como disponível.</p>
+      <div id="listaProdutos"></div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="avisos" aria-live="polite"></div>
+<noscript>O painel precisa de JavaScript.</noscript>
+<script defer src="assets/js/painel.js?v=1"></script>
+</body>
+</html>
