@@ -6,30 +6,24 @@
  */
 declare(strict_types=1);
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
-
-spl_autoload_register(function (string $class): void {
-    $file = __DIR__ . '/' . str_replace('\\', '/', $class) . '.php';
-    if (file_exists($file)) require_once $file;
-});
+require_once __DIR__ . '/bootstrap.php';
 
 use Models\Produto;
 
+iniciarEndpoint('GET');
+
 try {
-    $model     = new Produto();
-    $categoria = trim($_GET['categoria'] ?? '');
-    $produtos  = $model->listarDisponiveis($categoria);
+    $categoria = $_GET['categoria'] ?? '';
+    $produtos  = (new Produto())->listarDisponiveis(is_string($categoria) ? trim($categoria) : '');
 
     foreach ($produtos as &$p) {
         $p['preco'] = (float) $p['preco'];
     }
+    unset($p);
 
-    echo json_encode(['sucesso' => true, 'data' => $produtos], JSON_UNESCAPED_UNICODE);
+    responder(['sucesso' => true, 'data' => $produtos]);
 
 } catch (\Throwable $e) {
-    http_response_code(500);
-    echo json_encode(['sucesso' => false, 'erro' => 'Erro ao buscar produtos.']);
+    error_log('[produtos] ' . $e->getMessage());
+    responder(['sucesso' => false, 'erro' => 'Erro ao buscar produtos.'], 500);
 }

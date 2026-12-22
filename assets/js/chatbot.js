@@ -1,39 +1,18 @@
 /**
  * assets/js/chatbot.js
+ * Interface do chatbot (backend/chatbot_response.php).
  *
- * Módulo do chatbot integrado ao backend/chatbot_response.php.
- *
- * ┌─────────────────────────────────────────────────────────────┐
- * │ O QUE MUDOU                                                  │
- * │ Antes o front mandava apenas `sessao_id`, que o banco nem    │
- * │ tinha coluna para receber. Agora ele trabalha com            │
- * │ `conversation_id`: na 1ª mensagem manda null, o backend cria │
- * │ a conversa e devolve o id, e o front passa a reenviar esse   │
- * │ id nas próximas mensagens. É isso que fecha o fluxo          │
- * │ chat_conversations → chat_messages exigido no projeto.       │
- * └─────────────────────────────────────────────────────────────┘
+ * Na 1ª mensagem o token vai nulo; o backend cria a conversa e devolve um
+ * token, que reenviamos nas próximas para manter o contexto.
  */
 
 const Reibot = (() => {
   const ENDPOINT = "backend/chatbot_response.php";
-  const STORAGE_KEY = "reibot_conversation_id"; // antes guardava a sessão
+  const STORAGE_KEY = "reibot_token";
+  const DIGITACAO_MINIMA = 400; // ms: evita que o indicador só pisque
 
-  /**
-   * Recupera o conversation_id salvo nesta aba (se já houve conversa).
-   * Pode ser null/NaN na primeira vez — tudo bem, o backend cria.
-   */
-  let conversationId = (() => {
-    const salvo = sessionStorage.getItem(STORAGE_KEY);
-    return salvo ? parseInt(salvo, 10) : null;
-  })();
-
-  const SAUDACOES = [
-    "Boa escolha! Já te ajudo. ",
-    "Perfeito! ",
-    "Olá! ",
-    "Com prazer! ",
-  ];
-
+  let token = sessionStorage.getItem(STORAGE_KEY);
+  let enviando = false;
   let chatAberto = false;
 
   function init() {
@@ -91,73 +70,53 @@ const Reibot = (() => {
     const input = document.getElementById("chatInput");
     const texto = input?.value.trim();
 
-    if (!texto) return;
+    if (!texto || enviando) return;
 
+    enviando = true;
     input.value = "";
-
     _renderUserMsg(texto);
     _mostrarTyping();
+    const espera = new Promise((ok) => setTimeout(ok, DIGITACAO_MINIMA));
 
+    let resposta;
     try {
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // 👇 enviamos o conversation_id atual (null na 1ª vez)
-        body: JSON.stringify({
-          mensagem: texto,
-          conversation_id: conversationId,
-        }),
+        body: JSON.stringify({ mensagem: texto, token }),
       });
+      resposta = await res.json();
 
-      const data = await res.json();
-
-      // 👇 guardamos o id que o backend criou/confirmou, para reenviar depois
-      if (data.conversation_id) {
-        conversationId = data.conversation_id;
-        sessionStorage.setItem(STORAGE_KEY, String(conversationId));
+      if (resposta.token) {
+        token = resposta.token;
+        sessionStorage.setItem(STORAGE_KEY, token);
       }
-
-      // Pequeno atraso para parecer "digitação" humana.
-      setTimeout(() => {
-        _removerTyping();
-
-        if (!data.sucesso) {
-          _renderBotMsg({
-            tipo: "bot",
-            texto: data.texto || "Erro. Tente novamente.",
-          });
-          return;
-        }
-
-        // De vez em quando, prefixa uma saudação em respostas longas.
-        if (data.tipo === "bot" && data.texto?.length > 40 && Math.random() < 0.2) {
-          const saud = SAUDACOES[Math.floor(Math.random() * SAUDACOES.length)];
-          data.texto = saud + data.texto;
-        }
-
-        _renderBotMsg(data);
-      }, 500 + Math.random() * 600);
     } catch (error) {
       console.error("[Reibot]", error);
-
-      setTimeout(() => {
-        _removerTyping();
-        _renderBotMsg({
-          tipo: "bot",
-          texto: "Problema de conexão. Verifique se o servidor está rodando.",
-        });
-      }, 600);
+      resposta = {
+        tipo: "bot",
+        texto: "Não consegui me conectar agora. Tente de novo ou chame no WhatsApp: (38) 99141-5141.",
+      };
     }
+
+    await espera;
+    _removerTyping();
+    _renderBotMsg({ ...resposta, texto: resposta.texto || "Tive um probleminha. Tente de novo. 🙏" });
+    enviando = false;
   }
 
   // Permite que os botões de ação rápida "digitem" por você.
   window.chatClicar = function (texto) {
+    if (enviando) return;
     const input = document.getElementById("chatInput");
     if (input) input.value = texto;
     _enviar();
   };
 
   function _renderUserMsg(texto) {
+    // Só a última resposta mantém os botões de ação rápida.
+    document.querySelectorAll("#chatMessages .msg-botoes").forEach((b) => b.remove());
+
     const el = document.createElement("div");
     el.className = "msg user";
     // textContent impede execução de HTML vindo do usuário (anti-XSS).

@@ -1,33 +1,56 @@
 <?php
 /**
  * backend/Core/Config.php
- * Configuracoes centralizadas do sistema.
+ * Configurações do sistema.
+ *
+ * Este arquivo é versionado e NÃO deve conter senhas nem chaves. O que muda
+ * de um ambiente para outro fica em Config.local.php (ignorado pelo Git);
+ * use Config.local.example.php como modelo.
  */
 
 namespace Core;
 
-class Config
+final class Config
 {
-    // Banco de Dados
-    public const DB_HOST    = 'localhost';
-    public const DB_NAME    = 'reydaesfirra_chatbot'; 
-    public const DB_USER    = 'root';   
-    public const DB_PASS    = '';       
-    public const DB_PORT    = '3306'; 
-    public const DB_CHARSET = 'utf8mb4';
+    /** Valores padrão: servem para o XAMPP e são seguros em produção. */
+    private const PADRAO = [
+        // Banco de dados
+        'DB_HOST'    => 'localhost',
+        'DB_PORT'    => '3306',
+        'DB_NAME'    => 'reydaesfirra_chatbot',
+        'DB_USER'    => 'root',
+        'DB_PASS'    => '',
+        'DB_CHARSET' => 'utf8mb4',
 
-    // OpenRouter (IA)
-    public const OPENROUTER_API_KEY  =''; //adicione AQUI a chave da OpenROuter.
-    public const OPENROUTER_API_URL  = 'https://openrouter.ai/api/v1/chat/completions';
-    public const OPENROUTER_MODEL = 'openrouter/free';
+        // OpenRouter (IA). Sem chave, o chatbot usa só as respostas manuais.
+        'OPENROUTER_API_KEY' => '',
+        'OPENROUTER_API_URL' => 'https://openrouter.ai/api/v1/chat/completions',
+        'OPENROUTER_MODEL'   => 'openrouter/free',
 
-    // Chatbot
-    public const CHATBOT_USE_AI     = true;
-    public const CHATBOT_MAX_TOKENS = 500;
+        // Chatbot
+        'CHATBOT_USE_AI'     => true,
+        'CHATBOT_MAX_TOKENS' => 500,
+        'CHATBOT_TIMEOUT'    => 12, // segundos
+        'CHATBOT_HISTORICO'  => 8,  // mensagens anteriores enviadas à IA
 
-    // Prompt de sistema
-    public const CHATBOT_SYSTEM_PROMPT = 'Voce e o Rey Bot, assistente virtual da lanchonete "Rey da Esfirra" em Capoeiruçu. Responda de forma simpatica, curta e objetiva em portugues. Horario: Seg-Dom 13h-22h30. Endereco: Capoeirucu - BA. Tel: (75) 99999-0000. Delivery 30-50min, taxa R$5, gratis acima R$60. Pagamento: PIX, Dinheiro, Debito, Credito. Seja breve (max 3 linhas) e use emojis ocasionalmente.';
+        // Aplicação
+        'APP_DEBUG'      => false,
+        'ORIGEM_EXTERNA' => '', // domínio liberado por CORS; vazio = só o próprio site
+    ];
 
-    // Aplicacao
-    public const APP_DEBUG = true;
+    private static ?array $valores = null;
+
+    public static function get(string $chave): mixed
+    {
+        if (self::$valores === null) {
+            $local = __DIR__ . '/Config.local.php';
+            self::$valores = array_merge(self::PADRAO, is_file($local) ? (array) require $local : []);
+        }
+
+        if (!array_key_exists($chave, self::$valores)) {
+            throw new \InvalidArgumentException("Configuração desconhecida: {$chave}");
+        }
+
+        return self::$valores[$chave];
+    }
 }

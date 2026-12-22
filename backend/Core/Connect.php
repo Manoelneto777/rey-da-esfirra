@@ -10,13 +10,8 @@ namespace Core;
 use PDO;
 use PDOException;
 
-// Força a leitura das senhas antes de tentar conectar no banco
-require_once __DIR__ . '/Config.php';
-
 class Connect
 {
-    // ... o resto do seu código continua normal abaixo
-   
     /** @var PDO|null Instancia unica da conexao */
     private static ?PDO $instance = null;
 
@@ -34,10 +29,10 @@ class Connect
 
         $dsn = sprintf(
             'mysql:host=%s;port=%s;dbname=%s;charset=%s',
-            Config::DB_HOST,
-            Config::DB_PORT,
-            Config::DB_NAME,
-            Config::DB_CHARSET
+            Config::get('DB_HOST'),
+            Config::get('DB_PORT'),
+            Config::get('DB_NAME'),
+            Config::get('DB_CHARSET')
         );
 
         $options = [
@@ -47,10 +42,10 @@ class Connect
         ];
 
         try {
-            self::$instance = new PDO($dsn, Config::DB_USER, Config::DB_PASS, $options);
+            self::$instance = new PDO($dsn, Config::get('DB_USER'), Config::get('DB_PASS'), $options);
         } catch (PDOException $e) {
             // Em producao, nunca exponha detalhes da excecao
-            $msg = Config::APP_DEBUG
+            $msg = Config::get('APP_DEBUG')
                 ? 'Erro de conexao: ' . $e->getMessage()
                 : 'Servico temporariamente indisponivel.';
 

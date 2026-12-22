@@ -1,0 +1,13 @@
+<?php
+/**
+ * Modelo de configuração local.
+ * Copie para Config.local.php (ignorado pelo Git) e preencha só o que
+ * for diferente dos padrões de Config.php.
+ */
+
+return [
+    // 'DB_USER' => 'usuario',
+    // 'DB_PASS' => 'senha',
+    // 'OPENROUTER_API_KEY' => 'sua-chave',
+    // 'APP_DEBUG' => true, // apenas em desenvolvimento
+];

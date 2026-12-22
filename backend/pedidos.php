@@ -13,32 +13,20 @@
  */
 declare(strict_types=1);
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+require_once __DIR__ . '/bootstrap.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['sucesso' => false, 'erro' => 'Método não permitido.'], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-// Autoload simples para as classes Models\*.
-spl_autoload_register(function (string $class): void {
-    $file = __DIR__ . '/' . str_replace('\\', '/', $class) . '.php';
-    if (file_exists($file)) require_once $file;
-});
-
+use Core\Limite;
 use Models\Pedido;
 use Models\Produto;
 
-$body = json_decode(file_get_contents('php://input'), true);
-if (!is_array($body)) {
-    http_response_code(400);
-    echo json_encode(['sucesso' => false, 'erro' => 'JSON inválido.'], JSON_UNESCAPED_UNICODE);
-    exit;
+iniciarEndpoint('POST');
+
+$body = lerJson();
+if ($body === null) {
+    responder(['sucesso' => false, 'erro' => 'JSON inválido.'], 400);
+}
+if (!Limite::permitir('pedido', 30, 600)) {
+    responder(['sucesso' => false, 'erro' => 'Muitos pedidos seguidos. Aguarde alguns minutos ou chame no WhatsApp.'], 429);
 }
 
 // ── Dados do cliente ──────────────────────────────────────────
@@ -79,9 +67,7 @@ if (!is_array($itens) || !$itens) {
 }
 
 if ($erros) {
-    http_response_code(422);
-    echo json_encode(['sucesso' => false, 'erros' => $erros], JSON_UNESCAPED_UNICODE);
-    exit;
+    responder(['sucesso' => false, 'erros' => $erros], 422);
 }
 
 try {
@@ -101,12 +87,10 @@ try {
 
         // Produto inexistente ou indisponível → recusa o pedido inteiro.
         if (!$produto || (int) $produto['disponivel'] !== 1) {
-            http_response_code(422);
-            echo json_encode([
+            responder([
                 'sucesso' => false,
                 'erro'    => "Produto #{$produtoId} indisponível.",
-            ], JSON_UNESCAPED_UNICODE);
-            exit;
+            ], 422);
         }
 
         $precoReal = (float) $produto['preco'];
@@ -123,12 +107,10 @@ try {
     // ── Pedido mínimo e taxa de entrega ───────────────────────
     $subtotal = round($subtotal, 2);
     if ($subtotal < Pedido::PEDIDO_MINIMO) {
-        http_response_code(422);
-        echo json_encode([
+        responder([
             'sucesso' => false,
             'erro'    => 'O pedido mínimo é de R$ ' . number_format(Pedido::PEDIDO_MINIMO, 2, ',', '.') . '.',
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
+        ], 422);
     }
     $taxa  = Pedido::taxaEntrega($subtotal);
     $total = round($subtotal + $taxa, 2);
@@ -146,8 +128,7 @@ try {
         $itensValidados
     );
 
-    http_response_code(201);
-    echo json_encode([
+    responder([
         'sucesso'   => true,
         'pedido_id' => $pedidoId,
         'subtotal'  => $subtotal,
@@ -155,10 +136,9 @@ try {
         'total'     => $total,
         'itens'     => $itensValidados,
         'mensagem'  => "Pedido #{$pedidoId} recebido com sucesso!",
-    ], JSON_UNESCAPED_UNICODE);
+    ], 201);
 
 } catch (\Throwable $e) {
-    http_response_code(500);
     error_log('[pedidos] ' . $e->getMessage());
-    echo json_encode(['sucesso' => false, 'erro' => 'Erro ao salvar pedido.'], JSON_UNESCAPED_UNICODE);
+    responder(['sucesso' => false, 'erro' => 'Erro ao salvar pedido.'], 500);
 }

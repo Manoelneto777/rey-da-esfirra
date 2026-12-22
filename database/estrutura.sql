@@ -82,9 +82,11 @@ INSERT INTO pedido_itens (pedido_id, produto_id, quantidade, preco) VALUES
 CREATE TABLE IF NOT EXISTS chat_conversations (
   id INT AUTO_INCREMENT PRIMARY KEY,
   usuario_id INT DEFAULT NULL,
+  token_hash CHAR(64) DEFAULT NULL, -- sha256 do token guardado no navegador
   status ENUM('ativa','finalizada') NOT NULL DEFAULT 'ativa',
   origem VARCHAR(50) DEFAULT 'web',
   criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_token_hash (token_hash),
   INDEX idx_usuario_id (usuario_id),
   INDEX idx_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -113,8 +115,19 @@ INSERT INTO chat_messages (conversation_id, usuario_id, mensagem, tipo) VALUES
 (@conversation_id, NULL, 'Olá! Bem-vindo ao Rei da Esfirra!', 'bot'),
 (@conversation_id, NULL, 'Olá, quero ver o cardápio', 'user');
 
+-- ─── limites_uso ──────────────────────────────────────────
+-- Contagem de requisições por IP (em hash) e janela de tempo.
+CREATE TABLE IF NOT EXISTS limites_uso (
+  chave CHAR(64) NOT NULL,
+  janela INT UNSIGNED NOT NULL,
+  total INT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (chave, janela),
+  INDEX idx_janela (janela)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ─── chatbot_options ──────────────────────────────────────
--- Base de conhecimento do fluxo MANUAL.
+-- Textos editáveis do fluxo MANUAL. Cardápio, preços e delivery não ficam
+-- aqui: o bot os monta a partir de `produtos` e das regras do pedido.
 -- A coluna `intencao` é única (uq_intencao) para evitar duplicatas.
 -- Os valores de `intencao` precisam casar com o que detectarIntencao()
 -- devolve: minúsculas e sem acento (cardapio, horarios, ...).
@@ -130,18 +143,9 @@ CREATE TABLE IF NOT EXISTS chatbot_options (
 
 -- Respostas manuais (o '\n' vira quebra de linha; o front converte em <br>)
 INSERT INTO chatbot_options (intencao, resposta, ativo) VALUES
-('cardapio',
- '👑 *Nosso Cardápio*\n\n🍕 *Tradicionais:* a partir de R$ 6,50 (Carne, Frango, Queijo, Calabresa)\n✨ *Especiais:* a partir de R$ 8,50 (Palmito, Atum)\n🍤 *Premium:* R$ 12,00 (Camarão)\n🍫 *Doces:* a partir de R$ 7,00 (Banana, Chocolate)\n🍟 *Combos:* 10 un. R$ 65,00 · 20 un. Mix R$ 120,00\n\nQual sabor vai matar sua fome hoje?',
- 1),
 ('horarios',
  '⏰ *Horários*\n\nSeg a Qui: 13h às 22:30h\nSex e Sáb: 13h às 23h\nDomingo: 13h às 22h',
  1),
 ('localizacao',
  '📍 *Onde estamos*\n\nAvenida Principal, 580 — Centro\nCapoeiruçu — Bahia',
- 1),
-('precos',
- '💰 *Preços base*\n\nEsfirras a partir de R$ 6,50.\nRefrigerantes a partir de R$ 5,00.\nToque em *Cardápio* para ver tudo!',
- 1),
-('delivery',
- '🛵 *Delivery*\n\nTempo médio: 30 a 50 min.\nTaxa: R$ 5,00 (grátis acima de R$ 60).\nPedido mínimo: R$ 25,00.',
  1);

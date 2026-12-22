@@ -75,6 +75,26 @@ class ChatMessage extends Model
     }
 
     /**
+     * Últimas mensagens da conversa, da mais antiga para a mais nova.
+     * É o contexto enviado à IA.
+     */
+    public function ultimas(int $conversationId, int $limite): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT mensagem, tipo
+               FROM {$this->table}
+              WHERE conversation_id = :cid
+              ORDER BY id DESC
+              LIMIT :limite"
+        );
+        $stmt->bindValue(':cid',    $conversationId, PDO::PARAM_INT);
+        $stmt->bindValue(':limite', $limite,         PDO::PARAM_INT);
+        $stmt->execute();
+
+        return array_reverse($stmt->fetchAll());
+    }
+
+    /**
      * Conta quantas mensagens existem por tipo de remetente.
      * (Bom para um futuro painel de estatísticas.)
      *

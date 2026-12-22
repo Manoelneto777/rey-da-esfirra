@@ -8,5 +8,5 @@
 .vscode/
 .idea/
 
-# (Opcional) Arquivo específico de conexão que tenha senhas
-/backend/core/Config.php
+# Configuração local, com senhas e chaves
+/backend/Core/Config.local.php
