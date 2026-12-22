@@ -9,10 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/style.css?v=15" />
-  
-
-  <!-- Font Awesome removido: os ícones sociais agora são SVG inline (mais leve). -->
+  <link rel="preload" as="image" href="assets/images/hero-poster.webp" fetchpriority="high" />
+  <link rel="stylesheet" href="assets/css/style.css?v=16" />
 </head>
 <body>
 <nav class="navbar" id="navbar">
@@ -40,11 +38,11 @@
 <main>
 
   <section class="hero-video" id="inicio">
-    <!-- preload="metadata" carrega só o necessário para iniciar; o fundo escuro
-         no CSS evita o flash branco. Adicione um poster quando tiver um frame:
-         poster="assets/images/hero-frame.webp" -->
-    <video autoplay loop muted playsinline preload="metadata" class="bg-video">
-      <source src="assets/videos/fundo-esfirra.mp4" type="video/mp4">
+    <!-- O poster aparece na hora; no celular vai uma versão recortada e mais leve. -->
+    <video autoplay loop muted playsinline preload="metadata" class="bg-video"
+           poster="assets/images/hero-poster.webp" aria-hidden="true" tabindex="-1">
+      <source src="assets/videos/hero-mobile.mp4" type="video/mp4" media="(max-width: 768px)">
+      <source src="assets/videos/hero-1280.mp4" type="video/mp4">
     </video>
 
     <div class="video-overlay"></div>
@@ -64,7 +62,7 @@
       <!-- Título do Cardápio -->
       <div class="cardapio-header">
         <div class="section-eyebrow">Direto do Forno</div>
-        <h2 class="section-title">Nosso <span class="gold" style="color: var(--red-brand);">Cardápio</span></h2>
+        <h2 class="section-title">Nosso <span class="destaque">Cardápio</span></h2>
         <div class="cardapio-count" id="cardapioCount" role="status">Carregando opções...</div>
       </div>
 
@@ -351,7 +349,6 @@
   <button class="chatbot-toggle" id="chatbotToggle" aria-label="Abrir chat" aria-expanded="false" aria-controls="chatbotWindow">
     <span id="chatIconOpen">👑</span>
     <span id="chatIconClose" style="display:none; font-weight:900; font-size:1rem">✕</span>
-    <div class="chat-ping"></div>
   </button>
 
   <div class="chatbot-window" id="chatbotWindow" role="dialog" aria-label="Chat com o Rey Bot">
@@ -364,7 +361,7 @@
     </div>
     <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
     <div class="chat-input-area">
-      <input type="text" class="chat-input" id="chatInput" placeholder="Digite sua mensagem..." autocomplete="off" aria-label="Mensagem para o chat" />
+      <input type="text" class="chat-input" id="chatInput" maxlength="1000" placeholder="Digite sua mensagem..." autocomplete="off" aria-label="Mensagem para o chat" />
       <button class="chat-send" id="chatSend" aria-label="Enviar mensagem">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
           <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
@@ -376,11 +373,11 @@
 
 <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-<script src="assets/js/api.js?v=15"></script>
-<script src="assets/js/cart.js?v=15"></script>
-<script src="assets/js/pedido.js?v=15"></script>
-<script src="assets/js/app.js?v=15"></script>
-<script src="assets/js/chatbot.js?v=15"></script>
+<script defer src="assets/js/api.js?v=16"></script>
+<script defer src="assets/js/cart.js?v=16"></script>
+<script defer src="assets/js/pedido.js?v=16"></script>
+<script defer src="assets/js/app.js?v=16"></script>
+<script defer src="assets/js/chatbot.js?v=16"></script>
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {

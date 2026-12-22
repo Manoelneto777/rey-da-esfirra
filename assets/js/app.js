@@ -24,6 +24,27 @@ function brl(valor) {
   return `R$ ${Number(valor).toFixed(2).replace(".", ",")}`;
 }
 
+// ── Fotos dos produtos ───────────────────────────
+// Cada foto existe em duas larguras: assets/images/ (até 1024px) e
+// assets/images/480/. `sizes` usa a largura real da foto, que é maior que a
+// do quadro porque object-fit: cover corta as laterais.
+function fotoProduto(imagem, alt, sizes) {
+  const arquivo = esc(imagem || "carne.webp");
+  return `<img src="assets/images/${arquivo}"
+    srcset="assets/images/480/${arquivo} 480w, assets/images/${arquivo} 960w" sizes="${sizes}"
+    width="960" height="540" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="fotoReserva(this)">`;
+}
+
+/** Sem a versão de 480px, usa a original; sem ela, a foto padrão. */
+function fotoReserva(img) {
+  if (img.hasAttribute("srcset")) {
+    img.removeAttribute("srcset");
+    return;
+  }
+  img.onerror = null;
+  img.src = "assets/images/carne.webp";
+}
+
 // ── Camadas modais (carrinho e checkout) ─────────
 // Enquanto uma camada está aberta: o resto da página fica inerte (sem foco
 // nem clique), o scroll do fundo trava e Esc fecha. Só uma por vez.
@@ -136,13 +157,15 @@ const UI = (() => {
       });
   }
 
-  /** Vídeo do hero: parado para quem prefere menos movimento e fora da tela. */
+  /** Vídeo do hero: parado fora da tela, com economia de dados
+   *  ou para quem prefere menos movimento. */
   function initVideo() {
     const video = document.querySelector(".bg-video");
     if (!video) return;
+    const economia = navigator.connection?.saveData === true;
     let naTela = true;
     const atualizar = () => {
-      if (naTela && !movimentoReduzido.matches) video.play().catch(() => {});
+      if (naTela && !economia && !movimentoReduzido.matches) video.play().catch(() => {});
       else video.pause();
     };
     movimentoReduzido.addEventListener("change", atualizar);
@@ -203,11 +226,9 @@ const Cardapio = (() => {
       // Valores do banco são escapados com esc() antes de entrar no HTML.
       const nome = esc(p.nome);
       const desc = esc(p.descricao || "");
-      const img = esc(p.imagem || "carne.webp");
       card.innerHTML = `
         <div class="produto-img-wrap">
-          <img src="assets/images/${img}" alt="${nome}" loading="lazy" onerror="this.onerror=null; this.src='assets/images/carne.webp';">
-          <div class="produto-img-overlay"></div>
+          ${fotoProduto(p.imagem, p.nome, "445px")}
           <div class="produto-preco-overlay">R$ ${preco}</div>
         </div>
         <div class="produto-body">
@@ -341,12 +362,11 @@ const CartUI = (() => {
     el.className = "cart-item";
     el.dataset.item = item.produto_id;
     const nome = esc(item.nome);
-    const img = esc(item.imagem || "carne.webp");
     const id = Number(item.produto_id);
     // Botões usam data-acao/data-id; o clique é tratado por delegação.
     el.innerHTML = `
       <div class="ci-img">
-        <img src="assets/images/${img}" onerror="this.onerror=null; this.src='assets/images/carne.webp'" alt="">
+        ${fotoProduto(item.imagem, "", "142px")}
       </div>
       <div class="ci-info">
         <div class="ci-nome">${nome}</div>
@@ -605,11 +625,5 @@ document.addEventListener("DOMContentLoaded", () => {
   Cardapio.carregar();
   UI.initScrollReveal();
   UI.initVideo();
-
-  document
-    .querySelector(".mapa-card")
-    ?.addEventListener("click", () =>
-      window.open("https://www.google.com/maps", "_blank", "noopener")
-    ); 
 
 });
