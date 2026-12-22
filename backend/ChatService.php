@@ -42,10 +42,11 @@ class ChatService
      *
      * @param  string      $mensagem Texto digitado pelo usuário
      * @param  string|null $token    Token da conversa (null na 1ª mensagem)
+     * @param  bool        $opcionais A pessoa permitiu gravar a conversa e usar IA?
      * @return array { sucesso, token, texto, tipo }
      * @throws \InvalidArgumentException se a mensagem for inválida
      */
-    public function handleMessage(string $mensagem, ?string $token = null): array
+    public function handleMessage(string $mensagem, ?string $token = null, bool $opcionais = false): array
     {
         $mensagem = trim($mensagem);
         if ($mensagem === '') {
@@ -53,6 +54,16 @@ class ChatService
         }
         if (mb_strlen($mensagem) > self::MAX_CARACTERES) {
             throw new \InvalidArgumentException('Mensagem muito longa (máx. ' . self::MAX_CARACTERES . ' caracteres).');
+        }
+
+        // Sem permissão: responde sem gravar nada e sem enviar a terceiros.
+        if (!$opcionais) {
+            return [
+                'sucesso' => true,
+                'token'   => null,
+                'texto'   => $this->respostaPronta($mensagem) ?? respostaSemPermissao(),
+                'tipo'    => 'bot',
+            ];
         }
 
         $conversationId = $token !== null ? $this->buscarConversa($token) : null;
@@ -82,13 +93,9 @@ class ChatService
      */
     private function gerarResposta(string $mensagem, array $historico): array
     {
-        $intencao = detectarIntencao(mb_strtolower($mensagem, 'UTF-8'));
-
-        if ($intencao !== null) {
-            $texto = $this->respostaManual($intencao);
-            if ($texto !== null) {
-                return [$texto, 'bot'];
-            }
+        $texto = $this->respostaPronta($mensagem);
+        if ($texto !== null) {
+            return [$texto, 'bot'];
         }
 
         if (Config::get('CHATBOT_USE_AI')) {
@@ -100,6 +107,14 @@ class ChatService
         }
 
         return [respostaPadraoTexto(), 'bot'];
+    }
+
+    /** Resposta manual para a mensagem, ou null se nenhuma intenção casar. */
+    private function respostaPronta(string $mensagem): ?string
+    {
+        $intencao = detectarIntencao(mb_strtolower($mensagem, 'UTF-8'));
+
+        return $intencao !== null ? $this->respostaManual($intencao) : null;
     }
 
     /**

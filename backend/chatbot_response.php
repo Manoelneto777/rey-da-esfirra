@@ -2,8 +2,8 @@
 /**
  * backend/chatbot_response.php
  *
- * Endpoint HTTP do chatbot. Recebe POST JSON { mensagem, token } e devolve
- * a resposta. Aqui só cuidamos de HTTP — toda a regra está no ChatService.
+ * Endpoint HTTP do chatbot. Recebe POST JSON { mensagem, token, opcionais }
+ * e devolve a resposta. Aqui só cuidamos de HTTP — toda a regra está no ChatService.
  */
 declare(strict_types=1);
 
@@ -23,6 +23,9 @@ if ($body === null) {
 $mensagem = is_string($body['mensagem'] ?? null) ? trim($body['mensagem']) : '';
 $token    = is_string($body['token'] ?? null) ? $body['token'] : null;
 
+// Só `true` explícito vale como permissão (LGPD): na dúvida, não grava nem usa IA.
+$opcionais = ($body['opcionais'] ?? false) === true;
+
 if (!Limite::permitir('chat', 40, 60)) {
     responder(formatarErro(
         'Limite de mensagens atingido.',
@@ -31,7 +34,7 @@ if (!Limite::permitir('chat', 40, 60)) {
 }
 
 try {
-    $resultado = (new ChatService())->handleMessage($mensagem, $token);
+    $resultado = (new ChatService())->handleMessage($mensagem, $token, $opcionais);
 
     // Botões de ação rápida que o front renderiza embaixo da resposta.
     $resultado['botoes'] = ['Cardápio', 'Horários', 'Localização', 'Preços', 'Delivery'];

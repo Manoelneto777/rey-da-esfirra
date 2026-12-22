@@ -9,6 +9,12 @@ Construção da aplicação Web Rey da Esfirra como parte do projeto da discipli
 3. Para usar a IA do chatbot ou outra senha de banco, copie `backend/Core/Config.local.example.php`
    para `backend/Core/Config.local.php` e preencha. Esse arquivo não vai para o Git.
 
+## Privacidade
+
+A IA do chat, a gravação da conversa e o mapa do Google só funcionam se a pessoa aceitar
+(módulo `Privacidade` em `assets/js/app.js`). Ao mudar o uso de dados, atualize `privacidade.html`
+e aumente `VERSAO` nesse módulo para pedir a escolha de novo.
+
 ## Fotos dos produtos
 
 Cada foto precisa de duas versões com o mesmo nome, em `.webp`: 960px de largura em `assets/images/`

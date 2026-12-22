@@ -565,60 +565,108 @@ const Navbar = (() => {
   return { init };
 })();
 
-// ── Módulo LGPD (Cookies) ────────────────────────
-const LGPD = (() => {
-  function init() {
-    const banner = document.getElementById("cookieBanner");
-    const btnAceitar = document.getElementById("aceitarCookies");
-    const btnRecusar = document.getElementById("recusarCookies");
-    const chatLabel = document.querySelector(".chat-label");
-    const chatWidget = document.getElementById("chatbotWidget");
+// ── Privacidade (LGPD) ───────────────────────────
+// Recursos opcionais: IA e gravação da conversa no chat, e mapa do Google.
+// Sem escolha registrada, vale o mesmo que recusar.
+const Privacidade = (() => {
+  const STORAGE_KEY = "rey_privacidade";
+  const VERSAO = 1; // aumente quando a política mudar o que é autorizado
 
-    if (!banner) return;
+  let escolha = _carregar(); // true, false ou null (ainda não escolheu)
 
-    // 1. Verifica se já respondeu antes
-    const consentimento = localStorage.getItem("cookiesAceitos");
-    
-    if (consentimento) {
-        // Se já respondeu, esconde o banner e libera o chatbot
-        banner.style.display = "none";
-        if (chatLabel) chatLabel.style.display = "block";
-        if (chatWidget) chatWidget.classList.add("show");
-        return;
+  function _carregar() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return salvo?.versao === VERSAO && typeof salvo.opcionais === "boolean" ? salvo.opcionais : null;
+    } catch {
+      return null;
     }
-
-    // 2. Se nunca respondeu, garante que o banner apareça e esconde o chat
-    banner.style.display = "block";
-    if (chatLabel) chatLabel.style.display = "none";
-
-    // 3. Função única para processar o clique
-    function processarEscolha(escolha) {
-        localStorage.setItem("cookiesAceitos", escolha);
-        banner.style.display = "none";
-        
-        // Libera a interface do chat após a escolha
-        if (chatLabel) chatLabel.style.display = "block";
-        if (chatWidget) chatWidget.classList.add("show");
-
-        // Dá um feedback visual se o usuário recusou
-        if (escolha === "false") {
-            UI.toast("🛡️", "Preferências de privacidade atualizadas.", "info");
-        }
-    }
-
-    // 4. Conecta os botões à função
-    btnAceitar?.addEventListener("click", () => processarEscolha("true"));
-    btnRecusar?.addEventListener("click", () => processarEscolha("false"));
   }
 
-  return { init };
+  const permiteOpcionais = () => escolha === true;
+
+  function init() {
+    localStorage.removeItem("cookiesAceitos"); // formato antigo, sem política publicada
+
+    document.getElementById("aceitarCookies")?.addEventListener("click", () => _definir(true));
+    document.getElementById("recusarCookies")?.addEventListener("click", () => _definir(false));
+    document.getElementById("abrirPreferencias")?.addEventListener("click", abrir);
+    document.getElementById("btnCarregarMapa")?.addEventListener("click", _carregarMapa);
+
+    _aplicar();
+    // O link da política aponta para index.html#preferencias
+    if (location.hash === "#preferencias") abrir();
+    else if (escolha === null) _mostrarBanner(true);
+  }
+
+  function abrir() {
+    _mostrarBanner(true);
+    document.getElementById("cookieBanner")?.focus();
+  }
+
+  function _mostrarBanner(visivel) {
+    const banner = document.getElementById("cookieBanner");
+    if (banner) banner.hidden = !visivel;
+    document.body.classList.toggle("banner-aberto", visivel);
+  }
+
+  function _definir(opcionais) {
+    escolha = opcionais;
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ versao: VERSAO, opcionais, data: new Date().toISOString() }),
+      );
+    } catch {
+      console.warn("Privacidade: não foi possível salvar a escolha.");
+    }
+    _mostrarBanner(false);
+    _aplicar();
+    UI.toast(
+      "🛡️",
+      opcionais ? "Recursos opcionais ativados." : "Só o essencial está ativo: sem IA, sem gravar o chat e sem mapa.",
+      "info",
+    );
+  }
+
+  /** Liga ou desliga o que depende da escolha. */
+  function _aplicar() {
+    if (permiteOpcionais()) {
+      _carregarMapa();
+    } else {
+      _removerMapa();
+      Reibot.esquecer();
+    }
+  }
+
+  function _carregarMapa() {
+    const card = document.getElementById("mapaCard");
+    if (!card || card.querySelector("iframe")) return;
+    const mapa = document.createElement("iframe");
+    mapa.src = card.dataset.src;
+    mapa.title = "Mapa da localização do Rey da Esfirra";
+    mapa.loading = "lazy";
+    mapa.allowFullscreen = true;
+    mapa.referrerPolicy = "no-referrer-when-downgrade";
+    card.querySelector(".mapa-aviso").hidden = true;
+    card.appendChild(mapa);
+  }
+
+  function _removerMapa() {
+    const card = document.getElementById("mapaCard");
+    if (!card) return;
+    card.querySelector("iframe")?.remove();
+    card.querySelector(".mapa-aviso").hidden = false;
+  }
+
+  return { init, abrir, permiteOpcionais };
 })();
 
 // ── Bootstrap ────────────────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
   Navbar.init();
   CartUI.init();
-  LGPD.init();
+  Privacidade.init();
 
   Pedido.init();
   Cardapio.initFiltros();

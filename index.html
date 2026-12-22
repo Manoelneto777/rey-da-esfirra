@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="assets/images/hero-poster.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="assets/css/style.css?v=16" />
+  <link rel="stylesheet" href="assets/css/style.css?v=17" />
 </head>
 <body>
 <nav class="navbar" id="navbar">
@@ -198,17 +198,13 @@
           </div>
         </div>
 
-        <div class="mapa-card">
-          <iframe
-            src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d495.6516239501447!2d-38.97243216896671!3d-12.56744173763899!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e1!3m2!1spt-BR!2sbr!4v1777948763879!5m2!1spt-BR!2sbr"
-            width="100%"
-            height="100%"
-            style="border:0; border-radius: 12px;"
-            title="Mapa da localização do Rey da Esfirra"
-            allowfullscreen=""
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade">
-          </iframe>
+        <!-- O iframe do Google só é criado com permissão (Privacidade, app.js) -->
+        <div class="mapa-card" id="mapaCard" data-src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d495.6516239501447!2d-38.97243216896671!3d-12.56744173763899!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e1!3m2!1spt-BR!2sbr!4v1777948763879!5m2!1spt-BR!2sbr">
+          <div class="mapa-aviso">
+            <p>O mapa é do Google, que recebe seu IP e pode usar cookies.</p>
+            <button type="button" class="btn btn-primary" id="btnCarregarMapa">Carregar mapa</button>
+            <a href="https://www.google.com/maps/search/?api=1&amp;query=Avenida+Principal+580+Capoeiru%C3%A7u+Bahia" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a>
+          </div>
         </div>
       </div>
       
@@ -259,6 +255,10 @@
   </div>
   <div class="footer-bottom container">
     <span>© 2026 Rey da Esfirra. Todos os direitos reservados.</span>
+    <span class="footer-legal">
+      <a href="privacidade.html">Política de Privacidade</a>
+      <button type="button" id="abrirPreferencias">Preferências de privacidade</button>
+    </span>
     <span>Capoeiruçu - BA</span>
   </div>
 </footer>
@@ -324,6 +324,7 @@
         <textarea id="pedidoObs" maxlength="1000" placeholder="Ex: Suco de Maracujá, tirar cebola, troco para 50..."></textarea>
       </div>
       <button type="submit" class="btn btn-primary w-full" id="btnEnviarPedido">Confirmar pedido</button>
+      <p class="form-nota">Usamos estes dados para preparar e entregar o pedido. Veja a <a href="privacidade.html" target="_blank">Política de Privacidade</a>.</p>
     </form>
 
     <div class="modal-body pedido-sucesso" id="pedidoSucesso" hidden>
@@ -373,11 +374,11 @@
 
 <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-<script defer src="assets/js/api.js?v=16"></script>
-<script defer src="assets/js/cart.js?v=16"></script>
-<script defer src="assets/js/pedido.js?v=16"></script>
-<script defer src="assets/js/app.js?v=16"></script>
-<script defer src="assets/js/chatbot.js?v=16"></script>
+<script defer src="assets/js/api.js?v=17"></script>
+<script defer src="assets/js/cart.js?v=17"></script>
+<script defer src="assets/js/pedido.js?v=17"></script>
+<script defer src="assets/js/app.js?v=17"></script>
+<script defer src="assets/js/chatbot.js?v=17"></script>
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
@@ -387,15 +388,15 @@
   });
 </script>
 
-<div id="cookieBanner" class="cookie-banner">
-    <div class="cookie-content">
-        <p>🍪 <strong>Privacidade:</strong> Usamos cookies essenciais para o funcionamento do carrinho e histórico da IA. Ao continuar, você concorda com nossa política.</p>
-        <div class="cookie-actions">
-            <button id="recusarCookies" class="btn-cookie-outline">Recusar</button>
-            <button id="aceitarCookies" class="btn-cookie">Aceitar</button>
-        </div>
+<section id="cookieBanner" class="cookie-banner" aria-label="Preferências de privacidade" tabindex="-1" hidden>
+  <div class="cookie-content">
+    <p><strong>Sua privacidade:</strong> o carrinho usa só o essencial. Com sua permissão, também ativamos a IA do chat, que grava a conversa, e o mapa do Google. <a href="privacidade.html">Política de Privacidade</a></p>
+    <div class="cookie-actions">
+      <button type="button" id="recusarCookies" class="btn-cookie-outline">Recusar</button>
+      <button type="button" id="aceitarCookies" class="btn-cookie">Aceitar</button>
     </div>
-</div>
+  </div>
+</section>
 
 </body>
 </html>

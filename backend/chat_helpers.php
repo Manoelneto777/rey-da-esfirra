@@ -166,6 +166,13 @@ function respostaPadraoTexto(): string
            'Localização, Preços ou Delivery — é só tocar num botão abaixo!';
 }
 
+/** Texto quando não há resposta pronta e a pessoa não permitiu o uso de IA. */
+function respostaSemPermissao(): string
+{
+    return respostaPadraoTexto() . "\n\nPara perguntas livres, aceite os recursos opcionais em "
+         . '*Preferências de privacidade*, no fim da página.';
+}
+
 // ─────────────────────────────────────────────────────────────
 // 4. IA (OpenRouter)
 // Em qualquer falha devolvemos null e o ChatService usa o texto padrão.

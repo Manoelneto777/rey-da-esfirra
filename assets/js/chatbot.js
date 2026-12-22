@@ -4,6 +4,9 @@
  *
  * Na 1ª mensagem o token vai nulo; o backend cria a conversa e devolve um
  * token, que reenviamos nas próximas para manter o contexto.
+ *
+ * Sem permissão para os recursos opcionais (Privacidade, em app.js), o
+ * backend só dá respostas prontas: não grava a conversa nem chama a IA.
  */
 
 const Reibot = (() => {
@@ -83,11 +86,12 @@ const Reibot = (() => {
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mensagem: texto, token }),
+        body: JSON.stringify({ mensagem: texto, token, opcionais: Privacidade.permiteOpcionais() }),
       });
       resposta = await res.json();
 
-      if (resposta.token) {
+      // Confere de novo: a pessoa pode ter recusado enquanto a resposta vinha.
+      if (resposta.token && Privacidade.permiteOpcionais()) {
         token = resposta.token;
         sessionStorage.setItem(STORAGE_KEY, token);
       }
@@ -208,5 +212,11 @@ const Reibot = (() => {
       .replace(/\n/g, "<br>");
   }
 
-  return { init };
+  /** Apaga deste aparelho o vínculo com a conversa gravada. */
+  function esquecer() {
+    token = null;
+    sessionStorage.removeItem(STORAGE_KEY);
+  }
+
+  return { init, esquecer };
 })();
