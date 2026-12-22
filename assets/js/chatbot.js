@@ -62,7 +62,7 @@ const Reibot = (() => {
           _renderBotMsg({
             tipo: "bot",
             texto: "Olá! Bem-vindo ao *Rey da Esfirra*! Como posso te ajudar?",
-            botoes: ["Cardápio", "Horários", "Localização", "Preços", "Delivery"],
+            botoes: ["Cardápio", "Horários", "Localização", "Preços", "Delivery", "Pagamento"],
           }),
         350,
       );
@@ -99,7 +99,8 @@ const Reibot = (() => {
       console.error("[Reibot]", error);
       resposta = {
         tipo: "bot",
-        texto: "Não consegui me conectar agora. Tente de novo ou chame no WhatsApp: (38) 99141-5141.",
+        texto: "Não consegui me conectar agora. Tente de novo ou chame no WhatsApp.",
+        whatsapp: true,
       };
     }
 
@@ -143,6 +144,7 @@ const Reibot = (() => {
     el.innerHTML = _mdLite(data.texto || "");
 
     _append(el);
+    _renderAcoes(data);
 
     if (Array.isArray(data.botoes) && data.botoes.length) {
       const wrap = document.createElement("div");
@@ -166,6 +168,38 @@ const Reibot = (() => {
       badge.textContent = "✨ via IA";
       el.appendChild(badge);
     }
+  }
+
+  /** Botões que agem na página: adicionar item ao carrinho e abrir o WhatsApp. */
+  function _renderAcoes({ produtos, whatsapp }) {
+    const wrap = document.createElement("div");
+    wrap.className = "msg-acoes";
+
+    (Array.isArray(produtos) ? produtos : []).forEach((p) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "msg-add";
+      btn.textContent = `+ ${p.nome} · ${brl(p.preco)}`;
+      btn.setAttribute("aria-label", `Adicionar ${p.nome}, ${brl(p.preco)}, ao pedido`);
+      btn.addEventListener("click", () => {
+        Cart.adicionar(p);
+        UI.toast("🛒", `${p.nome} no seu pedido.`, "success");
+      });
+      wrap.appendChild(btn);
+    });
+
+    const contato = document.querySelector(".whatsapp-float");
+    if (whatsapp && contato) {
+      const link = document.createElement("a");
+      link.className = "msg-whats";
+      link.href = contato.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Falar no WhatsApp";
+      wrap.appendChild(link);
+    }
+
+    if (wrap.children.length) _append(wrap);
   }
 
   function _mostrarTyping() {

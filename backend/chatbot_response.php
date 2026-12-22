@@ -37,7 +37,7 @@ try {
     $resultado = (new ChatService())->handleMessage($mensagem, $token, $opcionais);
 
     // Botões de ação rápida que o front renderiza embaixo da resposta.
-    $resultado['botoes'] = ['Cardápio', 'Horários', 'Localização', 'Preços', 'Delivery'];
+    $resultado['botoes'] = ['Cardápio', 'Horários', 'Localização', 'Preços', 'Delivery', 'Pagamento'];
 
     responder($resultado);
 

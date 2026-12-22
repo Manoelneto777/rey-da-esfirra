@@ -2162,7 +2162,7 @@ a.whatsapp-float:active,
 .reveal.is-visible { opacity: 1; transform: none; }
 
 /* ── Mensagens do chat ── */
-.msg, .msg-botoes, .typing-indicator { animation: msg-in var(--dur-base) var(--ease-out); }
+.msg, .msg-botoes, .msg-acoes, .typing-indicator { animation: msg-in var(--dur-base) var(--ease-out); }
 @keyframes msg-in {
   from { opacity: 0; transform: translateY(8px); }
 }
@@ -2304,3 +2304,44 @@ a.whatsapp-float:active,
 .doc-tabela table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 0.9rem; }
 .doc-tabela th, .doc-tabela td { padding: 10px 12px; border: 1px solid var(--border-soft); text-align: left; vertical-align: top; }
 .doc-tabela th { background: var(--ink-1); }
+
+/* ══════════════════════════════════════════════════════════════
+   PAGAMENTO NO PEDIDO E AÇÕES DO CHAT
+══════════════════════════════════════════════════════════════ */
+.form-pagamento { min-width: 0; padding: 0; border: 0; }
+.form-pagamento legend {
+  margin-bottom: 8px;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.form-opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.form-opcoes label { position: relative; font-size: 0.95rem; text-transform: none; cursor: pointer; }
+.form-opcoes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.form-opcoes span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border: 2px solid var(--border-soft);
+  border-radius: 8px;
+  transition: var(--t-ui);
+}
+.form-opcoes input:checked + span { border-color: var(--red-brand); background: var(--red-brand); color: #ffffff; }
+.form-opcoes input:focus-visible + span { outline: 3px solid var(--text-main); outline-offset: 2px; }
+.form-pagamento[aria-invalid="true"] .form-opcoes span { border-color: var(--red-brand); }
+
+.msg-acoes { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 85%; }
+.msg-add, .msg-whats {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 28px;
+  text-align: left;
+}
+.msg-add { background: var(--red-brand); line-height: 1.3; }
+.msg-whats { background: var(--success); }

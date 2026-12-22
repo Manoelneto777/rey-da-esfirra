@@ -35,6 +35,7 @@ final class Config
 
         // Aplicação
         'APP_DEBUG'      => false,
+        'IGNORAR_HORARIO' => false, // true aceita pedidos com a loja fechada (só para testes)
         'ORIGEM_EXTERNA' => '', // domínio liberado por CORS; vazio = só o próprio site
     ];
 

@@ -10,4 +10,5 @@ return [
     // 'DB_PASS' => 'senha',
     // 'OPENROUTER_API_KEY' => 'sua-chave',
     // 'APP_DEBUG' => true, // apenas em desenvolvimento
+    // 'IGNORAR_HORARIO' => true, // apenas em desenvolvimento: testar pedidos a qualquer hora
 ];

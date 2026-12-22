@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 use Core\Config;
+use Core\Loja;
 
 // Core\Config => backend/Core/Config.php
 spl_autoload_register(function (string $class): void {
@@ -14,6 +15,9 @@ spl_autoload_register(function (string $class): void {
         require_once $file;
     }
 });
+
+// Horários da loja e datas gravadas seguem o fuso da Bahia em qualquer servidor.
+date_default_timezone_set(Loja::FUSO);
 
 // Erros vão para o log: na tela, quebrariam o JSON e exporiam detalhes.
 ini_set('display_errors', '0');

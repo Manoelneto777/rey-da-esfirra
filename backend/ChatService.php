@@ -10,11 +10,13 @@
  *   4. salva a resposta do bot em chat_messages
  *   5. devolve tudo pronto para o endpoint só ecoar como JSON
  *
- * As funções (detectarIntencao, chamarOpenRouter...) vêm de chat_helpers.php.
+ * O assunto da mensagem vem de Core\Intencao; os textos e a chamada à IA, de
+ * chat_helpers.php.
  */
 
 use Core\Config;
 use Core\Connect;
+use Core\Intencao;
 use Models\ChatMessage;
 use Models\ChatbotOption;
 use Models\Produto;
@@ -22,6 +24,15 @@ use Models\Produto;
 class ChatService
 {
     private const MAX_CARACTERES = 1000;
+
+    /** Perguntas maiores que isso vão primeiro à IA, que lida melhor com nuances. */
+    private const PALAVRAS_RESPOSTA_PRONTA = 12;
+
+    /** Itens que a resposta oferece para adicionar ao carrinho. */
+    private const MAX_PRODUTOS = 6;
+
+    /** Assuntos que terminam com o botão do WhatsApp. */
+    private const COM_WHATSAPP = ['atendimento', 'restricoes', 'retirada', 'delivery'];
 
     private \PDO $pdo;
     private ChatMessage $mensagens;
@@ -43,7 +54,7 @@ class ChatService
      * @param  string      $mensagem Texto digitado pelo usuário
      * @param  string|null $token    Token da conversa (null na 1ª mensagem)
      * @param  bool        $opcionais A pessoa permitiu gravar a conversa e usar IA?
-     * @return array { sucesso, token, texto, tipo }
+     * @return array { sucesso, token, texto, tipo, whatsapp, produtos }
      * @throws \InvalidArgumentException se a mensagem for inválida
      */
     public function handleMessage(string $mensagem, ?string $token = null, bool $opcionais = false): array
@@ -61,9 +72,7 @@ class ChatService
             return [
                 'sucesso' => true,
                 'token'   => null,
-                'texto'   => $this->respostaPronta($mensagem) ?? respostaSemPermissao(),
-                'tipo'    => 'bot',
-            ];
+            ] + ($this->respostaPronta($mensagem) ?? self::resposta(respostaSemPermissao(), whatsapp: true));
         }
 
         $conversationId = $token !== null ? $this->buscarConversa($token) : null;
@@ -75,62 +84,95 @@ class ChatService
         $historico = $this->mensagens->ultimas($conversationId, (int) Config::get('CHATBOT_HISTORICO'));
         $this->mensagens->salvar($conversationId, $mensagem, 'user');
 
-        [$texto, $tipo] = $this->gerarResposta($mensagem, $historico);
+        $resposta = $this->gerarResposta($mensagem, $historico);
 
-        $this->mensagens->salvar($conversationId, $texto, $tipo);
+        $this->mensagens->salvar($conversationId, $resposta['texto'], $resposta['tipo']);
 
         return [
             'sucesso' => true,
             'token'   => $token, // o front guarda e reenvia
-            'texto'   => $texto,
-            'tipo'    => $tipo,  // 'bot' (manual) ou 'ai'
-        ];
+        ] + $resposta;
     }
 
     /**
-     * Ordem de prioridade: MANUAL → IA → padrão.
-     * @return array{0: string, 1: string} [texto, tipo]
+     * Ordem de prioridade: MANUAL → IA → padrão. Em perguntas longas a IA vem
+     * antes, e a resposta pronta fica de reserva se ela falhar.
      */
     private function gerarResposta(string $mensagem, array $historico): array
     {
-        $texto = $this->respostaPronta($mensagem);
-        if ($texto !== null) {
-            return [$texto, 'bot'];
+        $pronta = $this->respostaPronta($mensagem);
+        $longa  = Intencao::totalPalavras($mensagem) > self::PALAVRAS_RESPOSTA_PRONTA;
+
+        if ($pronta !== null && (!$longa || $pronta['whatsapp'])) {
+            return $pronta;
         }
 
         if (Config::get('CHATBOT_USE_AI')) {
             $prompt  = montarPromptSistema((new Produto())->listarDisponiveis());
-            $textoIA = chamarOpenRouter($prompt, $historico, $mensagem);
-            if ($textoIA !== null && trim($textoIA) !== '') {
-                return [trim($textoIA), 'ai'];
+            $textoIA = trim((string) chamarOpenRouter($prompt, $historico, $mensagem));
+            if ($textoIA !== '') {
+                return self::resposta($textoIA, 'ai');
             }
         }
 
-        return [respostaPadraoTexto(), 'bot'];
+        return $pronta ?? self::resposta(respostaPadraoTexto(), whatsapp: true);
     }
 
-    /** Resposta manual para a mensagem, ou null se nenhuma intenção casar. */
-    private function respostaPronta(string $mensagem): ?string
+    /** Resposta manual para a mensagem, ou null se nenhum assunto casar. */
+    private function respostaPronta(string $mensagem): ?array
     {
-        $intencao = detectarIntencao(mb_strtolower($mensagem, 'UTF-8'));
+        $cardapio = (new Produto())->listarDisponiveis();
+        [$assunto, $citados] = Intencao::detectar($mensagem, $cardapio) ?? [null, []];
 
-        return $intencao !== null ? $this->respostaManual($intencao) : null;
+        if ($assunto === null) {
+            return null;
+        }
+        if ($assunto === 'produto') {
+            $citados = array_slice($citados, 0, self::MAX_PRODUTOS);
+            return self::resposta(respostaProdutos($citados), produtos: $citados);
+        }
+
+        $texto = $this->textoManual($assunto, $cardapio);
+
+        return $texto !== null
+            ? self::resposta($texto, whatsapp: in_array($assunto, self::COM_WHATSAPP, true))
+            : null;
     }
 
     /**
-     * Preços e taxas são montados a partir do banco e das regras do pedido,
-     * para nunca divergirem do cardápio. Os demais textos podem ser editados
-     * em chatbot_options; se a linha faltar, usamos o texto embutido.
+     * Preços, taxas e horários são montados a partir do banco e das regras da
+     * loja, para nunca divergirem do que o pedido aplica. Os demais textos podem
+     * ser editados em chatbot_options; se a linha faltar, usamos o embutido.
      */
-    private function respostaManual(string $intencao): ?string
+    private function textoManual(string $assunto, array $cardapio): ?string
     {
-        return match ($intencao) {
-            'cardapio' => respostaCardapio((new Produto())->listarDisponiveis()),
-            'precos'   => respostaPrecos((new Produto())->listarDisponiveis()),
+        return match ($assunto) {
+            'cardapio' => respostaCardapio($cardapio),
+            'precos'   => respostaPrecos($cardapio),
             'delivery' => respostaDelivery(),
-            default    => $this->opcoes->buscarPorIntencao($intencao)
-                       ?? respostaManualFallback($intencao),
+            'horarios' => respostaHorarios(),
+            default    => $this->opcoes->buscarPorIntencao($assunto)
+                       ?? respostaManualFallback($assunto),
         };
+    }
+
+    /**
+     * @param bool  $whatsapp Mostrar o botão "Falar no WhatsApp"?
+     * @param array $produtos Itens com botão para adicionar ao carrinho
+     */
+    private static function resposta(string $texto, string $tipo = 'bot', bool $whatsapp = false, array $produtos = []): array
+    {
+        return [
+            'texto'    => $texto,
+            'tipo'     => $tipo, // 'bot' (manual) ou 'ai'
+            'whatsapp' => $whatsapp,
+            'produtos' => array_map(static fn(array $p): array => [
+                'produto_id' => (int) $p['id'],
+                'nome'       => $p['nome'],
+                'preco'      => (float) $p['preco'],
+                'imagem'     => $p['imagem'],
+            ], $produtos),
+        ];
     }
 
     // ── Controle da conversa (tabela chat_conversations) ──────
