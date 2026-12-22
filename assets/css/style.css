@@ -40,10 +40,37 @@
   /* Estados (texto legível sobre branco, contraste ≥ 4.5:1) */
   --success: #15803d;
 
-  /* Movimento */
-  --dur-fast: 160ms;
-  --dur-base: 240ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* ── Movimento ──
+     Anime só transform/opacity (e cor); nunca `transition: all`. */
+  --dur-tap: 90ms;    /* pressionar */
+  --dur-fast: 160ms;  /* cor, hover, saídas curtas */
+  --dur-base: 240ms;  /* cards, toast, chat, saídas de painel */
+  --dur-slow: 360ms;  /* drawer, modal, hero */
+  --stagger: 40ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);  /* entradas */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);       /* saídas */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* mudança de estado */
+  --press: 0.97;
+  --t-ui:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-out);
+
+  /* ── Camadas ── */
+  --z-section: 5;
+  --z-float: 90;
+  --z-nav: 100;
+  --z-cookie: 300;
+  --z-chat: 400;
+  --z-overlay: 500;
+  --z-drawer: 510;
+  --z-modal: 600;
+  --z-toast: 700;
+
+  /* Altura ocupada pela navbar fixa (âncoras e filtros sticky) */
+  --nav-h: 92px;
 }
 
 /* ─── Reset Base ─── */
@@ -131,7 +158,7 @@ button {
   font-weight: 700;
   font-size: 0.95rem;
   text-transform: uppercase;
-  transition: all 0.2s ease;
+  transition: var(--t-ui);
   white-space: nowrap;
 }
 .btn-primary {
@@ -139,18 +166,22 @@ button {
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(217, 26, 42, 0.3);
 }
-.btn-primary:hover {
-  background: var(--red-dark);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(217, 26, 42, 0.4);
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: var(--red-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(217, 26, 42, 0.4);
+  }
 }
 .btn-ghost {
   background: #ffffff;
   border: 2px solid var(--red-brand);
   color: var(--red-brand);
 }
-.btn-ghost:hover {
-  background: var(--red-light);
+@media (hover: hover) {
+  .btn-ghost:hover {
+    background: var(--red-light);
+  }
 }
 .btn-neon {
   background: var(--red-brand);
@@ -158,8 +189,10 @@ button {
   padding: 8px 16px;
   border-radius: 6px;
 }
-.btn-neon:hover {
-  background: var(--red-dark);
+@media (hover: hover) {
+  .btn-neon:hover {
+    background: var(--red-dark);
+  }
 }
 .btn-sm {
   padding: 9px 24px;
@@ -175,16 +208,18 @@ button {
   border-radius: 8px;
   font-weight: 800;
   font-size: 0.85rem;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: var(--t-ui);
   box-shadow: 0 4px 10px rgba(242, 169, 0, 0.3);
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-.btn-add-produto:hover {
-  background: var(--gold-bright);
-  transform: scale(1.06) translateY(-2px);
-  box-shadow: 0 6px 14px rgba(255, 195, 0, 0.4);
+@media (hover: hover) {
+  .btn-add-produto:hover {
+    background: var(--gold-bright);
+    transform: scale(1.06) translateY(-2px);
+    box-shadow: 0 6px 14px rgba(255, 195, 0, 0.4);
+  }
 }
 .btn-add-produto:active {
   transform: scale(0.95);
@@ -198,39 +233,29 @@ button {
   top: 0;
   left: 0;
   width: 100%;
-  z-index: 1000;
-  padding: 15px 0; /* Removemos o padding daqui para controlar por dentro */
-  transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  z-index: var(--z-nav);
+  padding: 15px 20px 0; /* a geometria é a mesma nos dois estados */
   pointer-events: none;
 }
 
 .nav-inner {
   pointer-events: auto;
-  max-width: 100%; /* O SEGREDO: Estica a barra inteira para as pontas */
-  margin: 0 auto;
   height: 65px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 32px;
-  padding: 0 30px; /* Espaço de respiro para o logo e carrinho não colarem no canto do monitor */
-  background: transparent;
+  padding: 0 30px;
   border: 2px solid transparent;
-  border-radius: 0;
-  transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  border-radius: 9999px;
+  transition: var(--t-ui);
 }
 
-/* Estado 2: Ao Rolar a Página (Pílula Flutuante de ponta a ponta) */
-.navbar.scrolled {
-  padding: 15px 20px 0; /* Descola levemente do teto e da tela */
-}
-
+/* Estado 2: ao rolar, a barra vira uma pílula vermelha */
 .navbar.scrolled .nav-inner {
   background: var(--red-brand);
-  border: 2px solid #ffffff;
+  border-color: #ffffff;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-  border-radius: 9999px; /* Vira pílula */
-  padding: 8px 40px; /* Mantém os itens esticados nas pontas dentro da pílula */
 }
 
 /* Mantemos o resto do seu código intacto daqui para baixo: */
@@ -275,14 +300,18 @@ button {
   font-size: 0.95rem;
   font-weight: 600;
   color: #ffffff;
-  transition: 0.2s;
+  transition: var(--t-ui);
 }
-.nav-link:hover,
 .nav-link.active {
   background: rgba(255, 255, 255, 0.2);
 }
+@media (hover: hover) {
+  .nav-link:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+}
 .nav-admin-link {
-  color: var(--gold) !important;
+  color: var(--gold);
 }
 .nav-right {
   margin-left: auto;
@@ -300,11 +329,13 @@ button {
   color: var(--red-brand);
   font-weight: 700;
   font-size: 0.9rem;
-  transition: 0.2s;
+  transition: var(--t-ui);
 }
-.cart-btn:hover {
-  background: var(--gold);
-  color: var(--text-main);
+@media (hover: hover) {
+  .cart-btn:hover {
+    background: var(--gold);
+    color: var(--text-main);
+  }
 }
 .cart-badge {
   background: var(--red-brand);
@@ -528,18 +559,19 @@ button {
   background: var(--ink-1);
   border: 1px solid var(--border-soft);
   white-space: nowrap;
-  /* Substituímos o 0.2s seco por uma curva de animação premium */
-  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: var(--t-ui);
   cursor: pointer;
 }
 
 /* O Efeito no Hover: Pula, fica amarelo e brilha (apenas nos que não estão ativos) */
-.cat-pill:hover:not(.active) {
-  background: #ffb800; /* Amarelo de ação */
-  color: #000000; /* Letra preta para dar leitura forte em cima do amarelo */
-  border-color: #ffb800;
-  transform: translateY(-4px); /* Dá o "pulinho" pra cima */
-  box-shadow: 0 8px 20px rgba(255, 184, 0, 0.3); /* Brilho suave amarelo */
+@media (hover: hover) {
+  .cat-pill:hover:not(.active) {
+    background: var(--gold); /* Amarelo de ação */
+    color: #000000; /* Letra preta para dar leitura forte em cima do amarelo */
+    border-color: var(--gold);
+    transform: translateY(-4px); /* Dá o "pulinho" pra cima */
+    box-shadow: 0 8px 20px rgba(255, 184, 0, 0.3); /* Brilho suave amarelo */
+  }
 }
 
 /* Efeito ao clicar: o botão "afunda" na tela */
@@ -553,7 +585,7 @@ button {
   background: var(--red-brand);
   color: #ffffff;
   border-color: var(--red-brand);
-  box-shadow: 0 6px 15px rgba(228, 0, 43, 0.2); /* Adicionei uma sombra sutil ao ativo também */
+  box-shadow: 0 6px 15px rgba(217, 26, 42, 0.2); /* Adicionei uma sombra sutil ao ativo também */
 }
 /* ══════════════════════════════════════
    CARDÁPIO (Grelha Premium & Editorial)
@@ -561,7 +593,7 @@ button {
 .cardapio {
     margin-top: -50px; /* Isso faz a seção "subir" 50px sobre o vídeo */
     position: relative;
-    z-index: 5; /* Garante que o cardápio fique em cima do vídeo */
+    z-index: var(--z-section); /* acima do vídeo do hero */
     border-radius: 30px 30px 0 0; /* Arredonda o topo para dar charme */
 }
 
@@ -569,50 +601,50 @@ button {
    TÍTULO CARDÁPIO (Premium Ribbon Horizontal)
 ══════════════════════════════════════ */
 .cardapio-header {
-    width: 100vw !important;
+    width: 100vw;
     position: relative;
     left: 50%;
     transform: translateX(-50%);
-    
+
     /* Fundo premium: um gradiente super suave do vermelho clarinho para o branco */
-    background: linear-gradient(90deg, #fff0f2 0%, #ffffff 100%) !important;
-    
+    background: linear-gradient(90deg, #fff0f2 0%, #ffffff 100%);
+
     /* Faixa mais fina na altura, espaçosa nas laterais */
-    padding: 20px 8% !important; 
-    
-    border: none !important;
-    border-top: 1px solid rgba(228, 0, 43, 0.1) !important;
-    border-bottom: 1px solid rgba(228, 0, 43, 0.1) !important;
-    border-left: 8px solid var(--red-brand) !important; /* Destaque lateral colado na tela */
-    
+    padding: 20px 8%;
+
+    border: none;
+    border-top: 1px solid rgba(217, 26, 42, 0.1);
+    border-bottom: 1px solid rgba(217, 26, 42, 0.1);
+    border-left: 8px solid var(--red-brand); /* Destaque lateral colado na tela */
+
     /* O SEGREDO: Elementos lado a lado, formando uma barra de ferramentas */
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 20px !important;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
     flex-wrap: wrap; /* Garante que não quebre em telas pequenas */
-    
-    margin-bottom: 50px !important;
+
+    margin-bottom: 50px;
 }
 
 /* A pílula vira um "botão" lateral de status */
 .cardapio-header .section-eyebrow {
-    background: var(--red-brand) !important;
-    color: #ffffff !important;
-    padding: 10px 24px !important;
-    border-radius: 100px !important;
-    font-size: 0.85rem !important;
-    font-weight: 800 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 1.5px !important;
-    margin: 0 !important; /* Removemos a margem para ficar alinhado */
-    box-shadow: 0 6px 15px rgba(228, 0, 43, 0.2) !important; /* Sombra vermelha de destaque */
+    background: var(--red-brand);
+    color: #ffffff;
+    padding: 10px 24px;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin: 0; /* Removemos a margem para ficar alinhado */
+    box-shadow: 0 6px 15px rgba(217, 26, 42, 0.2); /* Sombra vermelha de destaque */
 }
 
 /* O título acompanha a pílula na mesma linha */
 .cardapio-header .section-title {
-    margin: 0 !important;
-    font-size: 2.4rem !important;
+    margin: 0;
+    font-size: 2.4rem;
     display: flex;
     align-items: center;
     gap: 15px;
@@ -620,13 +652,13 @@ button {
 
 /* Deixamos a contagem de itens mais estilizada ao lado do título */
 .cardapio-count {
-    margin: 0 !important;
-    font-size: 0.9rem !important;
-    color: var(--text-main) !important;
-    background: rgba(0, 0, 0, 0.05) !important;
-    padding: 6px 14px !important;
-    border-radius: 100px !important;
-    font-weight: 700 !important;
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-main);
+    background: rgba(0, 0, 0, 0.05);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-weight: 700;
 }
 
 /* ── 2. Grid e Cards dos Produtos ── */
@@ -639,19 +671,21 @@ button {
 /* Limite claro para o cartão e destaque no Hover */
 .produto-card {
     background: #ffffff;
-    border: 1px solid #000000 !important; /* Borda cinza fina, mas bem definida contra o fundo */
+    border: 1px solid #000000; /* Borda cinza fina, mas bem definida contra o fundo */
     border-radius: 16px;
     overflow: hidden;
-    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    transition: var(--t-ui);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02); /* Sombra quase imperceptível, o foco é a borda */
     display: flex;
     flex-direction: column;
 }
 
-.produto-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); /* A sombra aumenta para dar a sensação de elevação */
-    border-color: var(--red-brand) !important; /* A borda acende no vermelho da marca indicando o clique */
+@media (hover: hover) {
+  .produto-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); /* A sombra aumenta para dar a sensação de elevação */
+      border-color: var(--red-brand); /* A borda acende no vermelho da marca indicando o clique */
+  }
 }
 
 .produto-img-wrap {
@@ -668,11 +702,13 @@ button {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s ease;
+  transition: transform var(--dur-slow) var(--ease-out);
 }
 
-.produto-card:hover .produto-img-wrap img {
-  transform: scale(1.08); /* Zoom mais imersivo no hover */
+@media (hover: hover) {
+  .produto-card:hover .produto-img-wrap img {
+    transform: scale(1.08); /* Zoom mais imersivo no hover */
+  }
 }
 
 .produto-body {
@@ -770,7 +806,7 @@ button {
 .cta-banner p {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 1.15rem;
-  color: rgba(255, 255, 255, 0.9); 
+  color: rgba(255, 255, 255, 0.9);
   font-weight: 400;
   line-height: 1.6;
   margin: 0 auto 10px;
@@ -787,13 +823,15 @@ button {
   font-weight: 800;
   border-radius: 100px;
   text-decoration: none;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: var(--t-ui);
   display: inline-block;
 }
 
-.btn-cta-white:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+@media (hover: hover) {
+  .btn-cta-white:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  }
 }
 
 /* ══════════════════════════════════════
@@ -920,18 +958,18 @@ button {
    VARIAÇÃO CENTRALIZADA (Para Depoimentos)
 ══════════════════════════════════════ */
 .header-moderno.header-centro {
-    align-items: center !important;
-    text-align: center !important;
+    align-items: center;
+    text-align: center;
 }
 
 /* Centraliza a linha vermelha embaixo do texto */
 .header-moderno.header-centro .title::after {
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+    left: 50%;
+    transform: translateX(-50%);
 }
 
 .header-moderno .eyebrow {
-    background: rgba(228, 0, 43, 0.1);
+    background: rgba(217, 26, 42, 0.1);
     color: var(--red-brand);
     padding: 8px 16px;
     border-radius: 100px;
@@ -998,11 +1036,11 @@ button {
    CARTÕES DE INFO (Cores Fixas + Pulo)
 ══════════════════════════════════════ */
 .info-item {
-    background: #ffffff !important;
-    padding: 24px 24px 24px 30px !important; /* Espaço para a linha lateral */
-    border-radius: 16px !important;
-    border: 1px solid rgba(228, 0, 43, 0.2) !important; /* Borda vermelha FIXA */
-    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.3s ease !important;
+    background: #ffffff;
+    padding: 24px 24px 24px 30px; /* Espaço para a linha lateral */
+    border-radius: 16px;
+    border: 1px solid rgba(217, 26, 42, 0.2); /* Borda vermelha FIXA */
+    transition: var(--t-ui);
     position: relative;
     overflow: hidden;
 }
@@ -1015,14 +1053,16 @@ button {
     top: 0;
     bottom: 0;
     width: 6px;
-    background: var(--red-brand) !important;
-    opacity: 1 !important; 
+    background: var(--red-brand);
+    opacity: 1;
 }
 
 /* Animação: O cartão "levanta" (pula) ao passar o mouse */
-.info-item:hover {
-    transform: translateY(-5px) !important; 
-    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08) !important;
+@media (hover: hover) {
+  .info-item:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08);
+  }
 }
 
 /* Tipografia */
@@ -1046,16 +1086,16 @@ button {
 
 /* Destaque FIXO para o WhatsApp (Verde permanente) */
 .info-item:last-child {
-    border: 1px solid rgba(37, 211, 102, 0.4) !important;
+    border: 1px solid rgba(37, 211, 102, 0.4);
     cursor: pointer;
 }
 
 .info-item:last-child::before {
-    background: #25d366 !important;
+    background: #25d366;
 }
 
 .info-item:last-child strong {
-    color: var(--success) !important;
+    color: var(--success);
 }
 
 /* O Mapa */
@@ -1113,11 +1153,13 @@ button {
   font-weight: 700;
   color: #ffffff;
   margin-right: 12px;
-  transition: 0.2s;
+  transition: var(--t-ui);
 }
-.social-btn:hover {
-  background: var(--gold);
-  color: var(--text-main);
+@media (hover: hover) {
+  .social-btn:hover {
+    background: var(--gold);
+    color: var(--text-main);
+  }
 }
 .footer-col-title {
   font-size: 0.9rem;
@@ -1131,11 +1173,13 @@ button {
   padding: 8px 0;
   font-size: 0.95rem;
   color: rgba(255, 255, 255, 0.9);
-  transition: 0.2s;
+  transition: var(--t-ui);
 }
-.footer-link:hover {
-  color: #ffffff;
-  padding-left: 6px;
+@media (hover: hover) {
+  .footer-link:hover {
+    color: #ffffff;
+    transform: translateX(6px);
+  }
 }
 .footer-bottom {
   border-top: 1px solid rgba(0, 0, 0, 0.1);
@@ -1153,10 +1197,10 @@ button {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.6);
-  z-index: 9999997; /* Agora sim, matematicamente acima do chat */
+  z-index: var(--z-overlay);
   opacity: 0;
   pointer-events: none;
-  transition: 0.3s;
+  transition: opacity var(--dur-base) var(--ease-standard);
 }
 
 .cart-overlay.open {
@@ -1171,15 +1215,22 @@ button {
   max-width: 100vw;
   height: 100%;
   background: #ffffff;
-  z-index: 9999998; /* Nova camada mais alta de todo o site */
+  z-index: var(--z-drawer);
   display: flex;
   flex-direction: column;
   transform: translateX(100%);
-  transition: 0.4s ease;
+  visibility: hidden;
+  transition:
+    transform var(--dur-base) var(--ease-in),
+    visibility 0s linear var(--dur-base);
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
 }
 .cart-sidebar.open {
-  transform: translateX(0);
+  transform: none;
+  visibility: visible;
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    visibility 0s;
 }
 .cart-header {
   display: flex;
@@ -1207,15 +1258,17 @@ button {
   color: var(--text-main);
   cursor: pointer;
   border: none;
-  /* Transição premium para suavizar a cor, o tamanho e o giro ao mesmo tempo */
-  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: var(--t-ui);
 }
 
-.cart-close:hover, .modal-close:hover {
-  background: var(--red-brand);
-  color: #ffffff;
-  /* O segredo da animação: gira 90 graus e dá um leve zoom */
-  transform: rotate(90deg) scale(1.1);
+@media (hover: hover) {
+  .cart-close:hover,
+  .modal-close:hover {
+    background: var(--red-brand);
+    color: #ffffff;
+    /* O segredo da animação: gira 90 graus e dá um leve zoom */
+    transform: rotate(90deg) scale(1.1);
+  }
 }
 
 .cart-close:active, .modal-close:active {
@@ -1233,13 +1286,20 @@ button {
   z-index: 10;
 }
 .cart-empty {
-  pointer-events: auto !important;
-  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 60px 20px;
+  text-align: center;
 }
+.cart-empty svg { margin-bottom: 12px; }
+.cart-empty p { font-size: 1.2rem; font-weight: 800; }
+.cart-empty small { font-size: 0.95rem; color: var(--text-muted); }
 .btn-voltar-compras {
   position: relative;
   z-index: 30;
-  pointer-events: auto !important;
+  pointer-events: auto;
 }
 .cart-item {
   display: grid;
@@ -1303,18 +1363,22 @@ button {
   justify-content: center;
   font-weight: 800;
   color: var(--text-main);
-  transition: 0.2s;
+  transition: var(--t-ui);
 }
-.ci-btn:hover {
-  background: var(--border-soft);
+@media (hover: hover) {
+  .ci-btn:hover {
+    background: var(--border-soft);
+  }
 }
 .ci-del {
   color: var(--red-brand);
   background: var(--red-light);
 }
-.ci-del:hover {
-  background: var(--red-brand);
-  color: #ffffff;
+@media (hover: hover) {
+  .ci-del:hover {
+    background: var(--red-brand);
+    color: #ffffff;
+  }
 }
 .cart-footer {
   padding: 24px;
@@ -1341,17 +1405,24 @@ button {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.6);
-  z-index: 9999999; /* Topo absoluto, acima de todos */
+  z-index: var(--z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   opacity: 0;
   pointer-events: none;
-  transition: 0.3s;
+  visibility: hidden;
+  transition:
+    opacity var(--dur-fast) var(--ease-in),
+    visibility 0s linear var(--dur-fast);
 }
 .modal-overlay.open {
   opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    visibility 0s;
   pointer-events: all;
 }
 .modal {
@@ -1361,12 +1432,13 @@ button {
   max-width: 500px;
   max-height: 90svh;
   overflow-y: auto;
-  transform: scale(0.95);
-  transition: 0.3s;
+  transform: translateY(24px) scale(0.97);
+  transition: transform var(--dur-fast) var(--ease-in);
   box-shadow: var(--shadow-lg);
 }
 .modal-overlay.open .modal {
-  transform: scale(1);
+  transform: none;
+  transition: transform var(--dur-slow) var(--ease-out);
 }
 .modal-header {
   padding: 24px;
@@ -1406,7 +1478,7 @@ button {
   font-family: var(--font-body);
   font-size: 1rem;
   outline: none;
-  transition: 0.2s;
+  transition: var(--t-ui);
 }
 .form-field input:focus,
 .form-field textarea:focus {
@@ -1420,7 +1492,7 @@ a.whatsapp-float {
   position: fixed;
   bottom: 96px;
   right: 24px;
-  z-index: 900;
+  z-index: var(--z-float);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1430,11 +1502,13 @@ a.whatsapp-float {
   border-radius: 50%;
   color: #ffffff;
   box-shadow: 0 4px 16px rgba(37, 211, 102, 0.4);
-  transition: 0.25s;
+  transition: var(--t-ui);
   font-size: 1.8rem;
 }
-a.whatsapp-float:hover {
-  transform: scale(1.1);
+@media (hover: hover) {
+  a.whatsapp-float:hover {
+    transform: scale(1.1);
+  }
 }
 
 
@@ -1442,18 +1516,18 @@ a.whatsapp-float:hover {
    WIDGET DE CHAT (Prioridade Máxima)
 ══════════════════════════════════════ */
 .chatbot-widget {
-    position: fixed !important;
-    bottom: 24px !important;
-    right: 24px !important;
-    z-index: 999999 !important;
-    display: flex !important;
-    align-items: center !important;
-    pointer-events: none !important; /* MUDANÇA: O container deixa o clique passar */
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: var(--z-chat);
+    display: flex;
+    align-items: center;
+    pointer-events: none; /* MUDANÇA: O container deixa o clique passar */
 }
 
 /* Garante que APENAS o botão seja clicável */
 .chatbot-toggle {
-    pointer-events: auto !important; /* MUDANÇA: Botão captura o clique */
+    pointer-events: auto; /* MUDANÇA: Botão captura o clique */
     background: var(--red-brand);
     color: white;
     width: 60px;
@@ -1466,36 +1540,27 @@ a.whatsapp-float:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.3s;
-}
-
-/* Quando o banner de cookies fechar, adicionaremos a classe 'show' via JS */
-.chatbot-widget.show {
-    visibility: visible;
-    opacity: 1;
-}
-
-/* O banner de cookies precisa ter um z-index menor que o chat */
-.cookie-banner {
-    z-index: 99998 !important;
+    transition: var(--t-ui);
 }
 
 
 .chat-label {
-    background: #ffffff !important;
-    color: #333 !important;
-    padding: 10px 18px !important;
-    border-radius: 20px !important;
-    font-size: 0.85rem !important;
-    font-weight: 800 !important;
-    margin-right: 12px !important;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15) !important;
-    border: 1px solid #eee !important;
-    white-space: nowrap !important;
+    background: #ffffff;
+    color: #333;
+    padding: 10px 18px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    margin-right: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    border: 1px solid #eee;
+    white-space: nowrap;
 }
 
-.chatbot-toggle:hover {
-    transform: scale(1.1);
+@media (hover: hover) {
+  .chatbot-toggle:hover {
+      transform: scale(1.1);
+  }
 }
 
 /* Ajuste para evitar tela branca e permitir estrutura interna */
@@ -1514,38 +1579,38 @@ a.whatsapp-float:hover {
   flex-direction: column;
   overflow: hidden;
   opacity: 0;
-  transform: translateY(20px);
-  transition: all 0.3s ease;
+  transform: translateY(16px) scale(0.96);
+  transform-origin: bottom right;
   pointer-events: none;
 }
 
 .chatbot-window.open {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
   pointer-events: all;
 }
 
 /* 1. A moldura branca que separa o chat do site */
 .chatbot-window {
-  border: 2px solid #ffffff !important; 
-  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4) !important; /* Sombra mais forte */
+  border: 2px solid #ffffff;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4); /* Sombra mais forte */
 }
 
 /* 2. O cabeçalho com gradiente premium para não brigar com a navbar */
 .chatbot-window .chat-header {
-  background: linear-gradient(135deg, var(--red-brand), #8b0015) !important;
-  color: #ffffff !important;
-  padding: 16px 20px !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-  border-bottom: 2px solid #6b0010 !important;
+  background: linear-gradient(135deg, var(--red-brand), #8b0015);
+  color: #ffffff;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 2px solid #6b0010;
 }
 
 /* 3. Voltando o texto para branco */
 .chatbot-window .chat-info strong,
 .chatbot-window .chat-info small {
-  color: #ffffff !important;
+  color: #ffffff;
 }
 
 .chat-avatar {
@@ -1592,16 +1657,16 @@ a.whatsapp-float:hover {
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: var(--t-ui);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
 }
 
 /* Efeito quando o usuário passa o mouse ou clica */
-.msg-btn:hover {
-  background: var(--red-brand);
-  color: #ffffff;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(217, 26, 42, 0.2);
+@media (hover: hover) {
+  .msg-btn:hover {
+    background: var(--red-brand);
+    color: #ffffff;
+  }
 }
 
 .msg-btn:active {
@@ -1743,7 +1808,7 @@ a.whatsapp-float:hover {
   font-weight: 800;
   font-size: 0.95rem;
   text-transform: uppercase;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: var(--t-ui);
   box-shadow: 0 4px 10px rgba(242, 169, 0, 0.3);
   display: flex;
   align-items: center;
@@ -1751,10 +1816,12 @@ a.whatsapp-float:hover {
   gap: 6px;
   margin-top: 16px;
 }
-.btn-add-cart:hover {
-  background: var(--gold-bright);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 14px rgba(255, 195, 0, 0.4);
+@media (hover: hover) {
+  .btn-add-cart:hover {
+    background: var(--gold-bright);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(255, 195, 0, 0.4);
+  }
 }
 .btn-add-cart:active {
   transform: scale(0.97);
@@ -1780,15 +1847,17 @@ a.whatsapp-float:hover {
   font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: var(--t-ui);
   cursor: pointer;
   background: transparent;
 }
 
-.btn-voltar-compras:hover {
-  background-color: #f5f5f5; /* Fundo cinza bem clarinho no hover */
-  border-color: #000000; /* Borda escurece um pouco no hover */
-  transform: translateY(-2px); /* Leve subida igual aos outros botões */
+@media (hover: hover) {
+  .btn-voltar-compras:hover {
+    background-color: #f5f5f5; /* Fundo cinza bem clarinho no hover */
+    border-color: #000000; /* Borda escurece um pouco no hover */
+    transform: translateY(-2px); /* Leve subida igual aos outros botões */
+  }
 }
 
 .footer-socials {
@@ -1809,16 +1878,16 @@ a.whatsapp-float:hover {
   padding: 10px 20px; /* Aumenta o preenchimento interno */
 
   /* CRUCIAL: Troque a largura fixa por estas duas linhas abaixo */
-  width: auto !important;
+  width: auto;
   min-width: 140px;
 
   height: 45px;
   border-radius: 8px;
-  color: #fff !important;
+  color: #fff;
   font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
-  transition: all 0.3s ease;
+  transition: var(--t-ui);
   white-space: nowrap; /* Impede que o texto quebre em duas linhas */
 }
 
@@ -1861,28 +1930,23 @@ a.whatsapp-float:hover {
 }
 
 /* ══════════════════════════════════════
-   FILTROS DO CARDÁPIO (Abaixo do Título)
+   FILTROS DO CARDÁPIO 
 ══════════════════════════════════════ */
-/* Esta é a nova classe que alinha os botões junto com as esfirras */
 .categorias-filtros {
-    width: 100%;
-    padding: 0 0 40px 0;
-    position: relative;
+  position: relative;
+  z-index: 3; /* dentro do contexto de .cardapio: acima dos cards */
+  margin: 0 -28px 20px;
+  background: linear-gradient(#ffffff 85%, rgba(255, 255, 255, 0));
 }
-
 .categorias-filtros .categorias-inner {
-    max-width: 1220px;
-    margin: 0 auto;
-    padding: 10px 28px;
-    display: flex;
-    gap: 12px;
-    justify-content: center; /* Centraliza perfeitamente no desktop */
-    flex-wrap: wrap; /* Garante que os botões quebrem de linha se a tela for menor */
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 14px 28px 18px;
 }
 
 /* Reduz o espaço gigante que existia abaixo do título para os botões ficarem próximos */
 .cardapio-header {
-    margin-bottom: 25px !important;
+    margin-bottom: 25px;
 }
 
 /* Esconde o balão quando o chat estiver aberto (classe posta por chatbot.js) */
@@ -1906,79 +1970,11 @@ a.whatsapp-float:hover {
   transition-delay: 0s;
 }
 
-/* Mensagens */
-#chatbotWindow .chat-messages,
-#chatbotWindow .msg.bot,
-#chatbotWindow .msg.user,
-#chatbotWindow .msg-botoes,
-#chatbotWindow .msg-btn {
-  box-sizing: border-box !important;
-}
-
-#chatbotWindow .msg.bot {
-  background: #f9f9f9 !important;
-  color: #2d2d2d !important;
-  border: 1px solid #e0e0e0 !important;
-
-  /* balão: superiores arredondados maiores e “canto de cauda” */
-  border-radius: 12px 12px 12px 4px !important;
-
-  /* garante o “alinhamento” do balão */
-  align-self: flex-start !important;
-}
-
-#chatbotWindow .msg.user {
-  background: #d91a2a !important;
-  color: #ffffff !important;
-
-  /* balão invertido: cauda para o lado oposto */
-  border-radius: 12px 12px 4px 12px !important;
-
-  align-self: flex-end !important;
-}
-
-/* Botões de opções rápidas */
-#chatbotWindow .msg-btn {
-  background: #ffffff !important;
-  color: #d91a2a !important;
-  border: 1px solid #d91a2a !important;
-  border-radius: 9999px !important;
-
-  padding: 8px 14px !important;
-  font-weight: 700 !important;
-
-  transition:
-    transform 0.2s ease,
-    background-color 0.2s ease,
-    color 0.2s ease !important;
-}
-
-/* Hover: fundo vermelho e texto branco + leve subida */
-#chatbotWindow .msg-btn:hover {
-  background: #d91a2a !important;
-  color: #ffffff !important;
-  transform: none !important;
-  line-height: 1.5 !important; /* Dá espaço entre as linhas de texto */
-  font-size: 0.95rem !important; /* Tamanho confortável para leitura */
-  padding: 12px 15px !important; /* Dá um "ar" dentro do balão */
-}
-
-/* Container de botões à prova de quebra de layout */
-#chatbotWindow .msg-botoes {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-  width: 100% !important; 
-  padding-right: 5px !important; /* Cria uma margem de segurança longe da barra de rolagem */
-  box-sizing: border-box !important;
-}
-
-#chatbotWindow .msg-btn {
+/* Os botões nunca esticam nem quebram a palavra ao meio */
+.msg-btn {
+  flex: 0 0 auto;
   min-height: 44px;
-  flex: 0 0 auto !important; /* Impede o botão de esticar ou encolher sozinho */
-  margin: 0 !important; 
-  transform: none !important; /* Trava animações que causam tremulação */
-  word-break: keep-all !important; /* Evita que a palavra se quebre ao meio */
+  word-break: keep-all;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -2007,13 +2003,14 @@ a.whatsapp-float:hover {
   font-size: clamp(2rem, 5vw, 3.4rem);
   line-height: 1.1;
   margin: 0 0 14px;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.9), 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 .hero-video .hero-content .hero-sub {
   color: #f1f1f1;
   font-size: clamp(1rem, 2.2vw, 1.2rem);
   margin: 0 0 24px;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  font-weight: 600;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
 }
 
 /* 3) Acessibilidade: foco visível por teclado (antes havia outline:none).
@@ -2049,7 +2046,9 @@ a.whatsapp-float:hover {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
@@ -2069,8 +2068,8 @@ a.whatsapp-float:hover {
     background-color: #1a1a1a;
     color: #f1f1f1;
     padding: 20px;
-    z-index: 99998 !important; /* MUDANÇA: Menor que 999999 do chat */
-    pointer-events: auto !important; /* Garante que você pode clicar em Aceitar/Recusar */
+    z-index: var(--z-cookie);
+    pointer-events: auto; /* Garante que você pode clicar em Aceitar/Recusar */
     box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.3);
 }
 
@@ -2098,7 +2097,7 @@ a.whatsapp-float:hover {
 
 /* Botão Aceitar */
 .btn-cookie {
-    background-color: #e4002b;
+    background-color: var(--red-brand);
     color: #fff;
     border: none;
     padding: 10px 24px;
@@ -2106,12 +2105,14 @@ a.whatsapp-float:hover {
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.3s, transform 0.2s;
+    transition: var(--t-ui);
 }
 
-.btn-cookie:hover {
-    background-color: #b30022;
-    transform: translateY(-2px);
+@media (hover: hover) {
+  .btn-cookie:hover {
+      background-color: var(--red-dark);
+      transform: translateY(-2px);
+  }
 }
 
 /* Botão Recusar (Estilo mais discreto) */
@@ -2123,12 +2124,14 @@ a.whatsapp-float:hover {
     border-radius: 6px;
     font-weight: 600;
     cursor: pointer;
-    transition: 0.3s;
+    transition: var(--t-ui);
 }
 
-.btn-cookie-outline:hover {
-    background: #333;
-    border-color: #555;
+@media (hover: hover) {
+  .btn-cookie-outline:hover {
+      background: #333;
+      border-color: #555;
+  }
 }
 
 /* Responsivo para celular */
@@ -2229,49 +2232,23 @@ a.whatsapp-float:hover {
 
 /* Efeito de Interação no Botão Finalizar Pedido */
 .btn-finalizar {
-  transition: transform 0.3s ease, background 0.3s ease, box-shadow 0.3s ease !important;
+  transition: var(--t-ui);
 }
 
-.btn-finalizar:hover {
-  background: #b30022 !important; /* Um tom de vermelho um pouco mais fechado */
-  transform: translateY(-3px) !important; /* Levanta o botão */
-  box-shadow: 0 8px 20px rgba(228, 0, 43, 0.4) !important; /* Cria um "brilho" vermelho ao redor */
+@media (hover: hover) {
+  .btn-finalizar:hover {
+    background: var(--red-dark); /* Um tom de vermelho um pouco mais fechado */
+    transform: translateY(-3px); /* Levanta o botão */
+    box-shadow: 0 8px 20px rgba(217, 26, 42, 0.4); /* Cria um "brilho" vermelho ao redor */
+  }
 }
 
 .btn-finalizar:active {
-  transform: translateY(0) !important; /* Efeito de afundar ao clicar */
-}
-
-/* ══════════════════════════════════════
-   TEXTO HERO (Glassmorphism Premium)
-══════════════════════════════════════ */
-/* ══════════════════════════════════════
-   TEXTO HERO (Foco Total no Vídeo)
-══════════════════════════════════════ */
-.hero-content {
-    background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 20px !important;
-    display: block;
-    text-align: center;
-}
-
-.hero-title {
-    /* Cria uma "fumaça" escura apenas atrás das letras para garantir a leitura */
-    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.9), 0 2px 8px rgba(0, 0, 0, 0.8) !important;
-    margin-bottom: 15px !important;
-}
-
-.hero-sub {
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9) !important;
-    font-weight: 600;
+  transform: translateY(0); /* Efeito de afundar ao clicar */
 }
 
 /* ══════════════════════════════════════════════════════════════
-   FASE 1 — estados que o JS usa e que não tinham estilo
+   ESTADOS APLICADOS PELO JS
 ══════════════════════════════════════════════════════════════ */
 
 /* Atributo hidden vence os display:flex dos componentes */
@@ -2281,7 +2258,8 @@ a.whatsapp-float:hover {
 body.sem-scroll { overflow: hidden; }
 
 /* As âncoras param abaixo da navbar fixa */
-#cardapio, #categoriasScroll { scroll-margin-top: 96px; }
+#cardapio { scroll-margin-top: var(--nav-h); }
+#produtosGrid { scroll-margin-top: calc(var(--nav-h) + 72px); /* navbar + filtros */ }
 
 /* Áreas de toque de pelo menos 44px */
 .cat-pill, .btn-add-cart, .btn-cookie, .btn-cookie-outline, .footer-link { min-height: 44px; }
@@ -2292,7 +2270,7 @@ body.sem-scroll { overflow: hidden; }
   top: max(16px, env(safe-area-inset-top));
   left: 16px;
   right: 16px;
-  z-index: 10000000; /* acima do modal */
+  z-index: var(--z-toast); /* acima do modal */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2433,8 +2411,8 @@ body.sem-scroll { overflow: hidden; }
 
 /* ── Navbar e menu no celular ── */
 @media (max-width: 768px) {
-  .navbar, .navbar.scrolled { padding: 10px 12px 0; }
-  .nav-inner, .navbar.scrolled .nav-inner {
+  .navbar { padding: 10px 12px 0; }
+  .nav-inner {
     position: relative;
     gap: 8px;
     padding: 0 10px;
@@ -2473,7 +2451,7 @@ body.sem-scroll { overflow: hidden; }
   }
   .nav-link { display: block; padding: 12px 16px; }
 
-  .chatbot-widget { right: 16px !important; }
+  .chatbot-widget { right: 16px; }
   a.whatsapp-float { right: 16px; }
   .cart-header { padding: 16px 20px; }
   .cart-footer { padding: 16px 20px; }
