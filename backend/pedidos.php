@@ -93,13 +93,14 @@ if (!is_array($itens) || !$itens) {
 
 try {
     $responderExistente();
+    $loja = Loja::situacao();
 } catch (\Throwable $e) {
     error_log('[pedidos] ' . $e->getMessage());
     responder(['sucesso' => false, 'erro' => 'Erro ao salvar pedido.'], 500);
 }
 
-if (!Loja::aceitaPedidos()) {
-    responder(['sucesso' => false, 'codigo' => 'loja_fechada', 'erro' => Loja::status()['texto']], 409);
+if (!$loja['aberta']) {
+    responder(['sucesso' => false, 'codigo' => 'loja_fechada', 'erro' => $loja['texto']], 409);
 }
 if ($erros) {
     responder(['sucesso' => false, 'erros' => $erros], 422);
@@ -124,7 +125,8 @@ try {
         if (!$produto || (int) $produto['disponivel'] !== 1) {
             responder([
                 'sucesso' => false,
-                'erro'    => "Produto #{$produtoId} indisponível.",
+                'erro'    => ($produto ? "{$produto['nome']} está em falta no momento." : 'Um item saiu do cardápio.')
+                           . ' Remova do carrinho para continuar.',
             ], 422);
         }
 

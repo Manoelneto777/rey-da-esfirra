@@ -100,7 +100,7 @@ function respostaHorarios(): string
         $linhas[] = "{$dias}: {$horario}";
     }
 
-    return "⏰ *Horários*\n\n" . Loja::status()['texto'] . "\n\n" . implode("\n", $linhas);
+    return "⏰ *Horários*\n\n" . Loja::situacao()['texto'] . "\n\n" . implode("\n", $linhas);
 }
 
 /** Textos usados quando a linha não existe em chatbot_options. */
@@ -112,12 +112,12 @@ function respostaManualFallback(string $intencao): ?string
                          . 'Você escolhe a forma ao finalizar o pedido e, se for em dinheiro, pode pedir troco.',
         'como_pedir'    => "🛒 *Como pedir*\n\n1. Toque em *+ Adicionar* nos itens do cardápio.\n"
                          . "2. Abra *Meu Pedido* e finalize com seu endereço.\n"
-                         . "3. Envie o resumo pelo WhatsApp para a loja confirmar.\n\n" . Loja::status()['texto'],
+                         . "3. Envie o resumo pelo WhatsApp para a loja confirmar.\n\n" . Loja::situacao()['texto'],
         'retirada'      => 'Pelo site, os pedidos são só para entrega. Para retirar na loja, combine com a gente no WhatsApp.',
         'restricoes'    => 'Para restrições alimentares ou alergias, confirme os ingredientes com a nossa equipe no WhatsApp antes de pedir. 💚',
         'atendimento'   => 'Vamos resolver! Fale direto com a nossa equipe no WhatsApp e, se já fez o pedido, informe o número dele.',
         'agradecimento' => 'Eu que agradeço! 👑 Se precisar, é só chamar.',
-        'saudacao'      => "Olá! 👋 Que bom ter você aqui.\n" . Loja::status()['texto'] . "\nComo posso te ajudar?",
+        'saudacao'      => "Olá! 👋 Que bom ter você aqui.\n" . Loja::situacao()['texto'] . "\nComo posso te ajudar?",
         default         => null,
     };
 }
@@ -195,7 +195,7 @@ function montarPromptSistema(array $produtos): string
         '',
         'Endereço: ' . Loja::ENDERECO,
         'WhatsApp: ' . Loja::WHATSAPP,
-        'Horários: ' . implode('; ', $horarios) . '. Situação: ' . Loja::status()['texto'],
+        'Horários: ' . implode('; ', $horarios) . '. Situação: ' . Loja::situacao()['texto'],
         'Pagamento na entrega: ' . Pedido::textoPagamento(),
         'Entrega: ' . Loja::TEMPO_ENTREGA . '; taxa ' . Loja::brl(Pedido::TAXA_ENTREGA)
             . ', grátis a partir de ' . Loja::brl(Pedido::FRETE_GRATIS)

@@ -116,6 +116,13 @@ CREATE TABLE IF NOT EXISTS limites_uso (
   INDEX idx_janela (janela)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- ─── configuracoes ────────────────────────────────────────
+-- Ajustes que a loja muda pelo painel (ex.: pausa nos pedidos).
+CREATE TABLE IF NOT EXISTS configuracoes (
+  chave VARCHAR(60) PRIMARY KEY,
+  valor VARCHAR(255) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ─── chatbot_options ──────────────────────────────────────
 -- Textos editáveis do fluxo MANUAL. Cardápio, preços, delivery e horários não
 -- ficam aqui: o bot os monta a partir de `produtos` e das regras da loja.

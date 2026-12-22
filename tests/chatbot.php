@@ -76,6 +76,17 @@ foreach ($horas as $quando => [$aberta, $trecho]) {
     $s = Loja::status(new DateTimeImmutable($quando, $fuso));
     conferir("status {$quando}", [$aberta, true], [$s['aberta'], str_contains($s['texto'], $trecho)]);
 }
+$pausas = [ // [agora, pausado até, aberta?, trecho]
+    ['2026-12-21 19:00', '2026-12-21 19:30', false, 'Voltamos às 19:30'],
+    ['2026-12-21 19:30', '2026-12-21 19:30', true, '22:30h'],
+    ['2026-12-21 22:10', '2026-12-21 22:40', false, 'pedidos hoje. Abrimos amanhã'],
+    ['2026-12-21 09:00', '2026-12-22 00:00', false, 'pedidos hoje. Abrimos amanhã'],
+    ['2026-12-21 12:00', '2026-12-21 12:30', false, 'Abrimos hoje às 13h'],
+];
+foreach ($pausas as [$agora, $ate, $aberta, $trecho]) {
+    $s = Loja::situacaoEm(new DateTimeImmutable($agora, $fuso), new DateTimeImmutable($ate, $fuso));
+    conferir("pausa {$agora}", [$aberta, true], [$s['aberta'], str_contains($s['texto'], $trecho)]);
+}
 // O fuso do servidor não pode mudar o resultado (15h UTC = 12h na Bahia).
 conferir('status em UTC', false, Loja::status(new DateTimeImmutable('2026-12-21 15:00', new DateTimeZone('UTC')))['aberta']);
 

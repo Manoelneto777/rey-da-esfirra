@@ -8,6 +8,8 @@
 
 namespace Core;
 
+use Models\Configuracao;
+
 final class Loja
 {
     public const NOME          = 'Rey da Esfirra';
@@ -15,6 +17,7 @@ final class Loja
     public const WHATSAPP      = '(38) 99141-5141';
     public const TEMPO_ENTREGA = '30 a 50 min';
     public const FUSO          = 'America/Bahia';
+    public const CHAVE_PAUSA   = 'pausado_ate'; // em Models\Configuracao
 
     /** `semana` segue o padrão ISO: 1 = segunda … 7 = domingo. */
     public const GRADE = [
@@ -34,7 +37,7 @@ final class Loja
     }
 
     /**
-     * Situação da loja no momento informado (padrão: agora).
+     * Situação pela grade de horários no momento informado (padrão: agora).
      * @return array{aberta: bool, texto: string}
      */
     public static function status(?\DateTimeImmutable $agora = null): array
@@ -51,26 +54,71 @@ final class Loja
             return ['aberta' => false, 'texto' => 'Estamos fechados agora. Abrimos hoje às ' . self::hora($hoje['abre']) . '.'];
         }
 
-        // Já fechou: procura o próximo dia com expediente.
-        for ($i = 1; $i <= 7; $i++) {
-            $grade = self::gradeDoDia((int) $agora->modify("+{$i} day")->format('N'));
-            if ($grade) {
-                $dia = $i === 1 ? 'amanhã' : "em {$i} dias";
-                return ['aberta' => false, 'texto' => "Estamos fechados agora. Abrimos {$dia} às " . self::hora($grade['abre']) . '.'];
-            }
-        }
-        return ['aberta' => false, 'texto' => 'Estamos fechados no momento.'];
+        return ['aberta' => false, 'texto' => 'Estamos fechados agora. ' . self::proximaAbertura($agora)];
     }
 
-    /** Aceita pedidos agora? IGNORAR_HORARIO serve só para desenvolvimento. */
-    public static function aceitaPedidos(): bool
+    /**
+     * Situação considerando também a pausa feita pelo painel.
+     * @return array{aberta: bool, texto: string}
+     */
+    public static function situacaoEm(\DateTimeImmutable $agora, ?\DateTimeImmutable $pausadoAte): array
     {
-        return Config::get('IGNORAR_HORARIO') || self::status()['aberta'];
+        $agora  = $agora->setTimezone(new \DateTimeZone(self::FUSO));
+        $status = self::status($agora);
+        if ($pausadoAte === null || $pausadoAte <= $agora) {
+            return $status;
+        }
+
+        $pausadoAte = $pausadoAte->setTimezone($agora->getTimezone());
+        $hoje       = self::gradeDoDia((int) $agora->format('N'));
+        if ($hoje && $pausadoAte >= $agora->modify($hoje['fecha'])) {
+            return ['aberta' => false, 'texto' => 'Não estamos recebendo mais pedidos hoje. ' . self::proximaAbertura($agora)];
+        }
+
+        return $status['aberta']
+            ? ['aberta' => false, 'texto' => 'Pausamos os pedidos por alguns minutos. Voltamos às ' . $pausadoAte->format('H:i') . '.']
+            : $status;
+    }
+
+    /**
+     * Situação atual, a que vale para receber pedidos.
+     * IGNORAR_HORARIO serve só para desenvolvimento.
+     * @return array{aberta: bool, texto: string}
+     */
+    public static function situacao(): array
+    {
+        $pausadoAte = self::pausadoAte();
+        $situacao   = self::situacaoEm(new \DateTimeImmutable(), $pausadoAte);
+        if ($pausadoAte === null && Config::get('IGNORAR_HORARIO')) {
+            $situacao['aberta'] = true;
+        }
+        return $situacao;
+    }
+
+    /** Fim da pausa em vigor, ou null se não houver. */
+    public static function pausadoAte(): ?\DateTimeImmutable
+    {
+        $valor = (new Configuracao())->ler(self::CHAVE_PAUSA);
+        $ate   = $valor !== null ? new \DateTimeImmutable($valor) : null;
+
+        return $ate > new \DateTimeImmutable() ? $ate : null;
     }
 
     public static function brl(float $valor): string
     {
         return 'R$ ' . number_format($valor, 2, ',', '.');
+    }
+
+    /** "Abrimos amanhã às 13h.": próximo dia com expediente, sem contar hoje. */
+    private static function proximaAbertura(\DateTimeImmutable $agora): string
+    {
+        for ($i = 1; $i <= 7; $i++) {
+            $grade = self::gradeDoDia((int) $agora->modify("+{$i} day")->format('N'));
+            if ($grade) {
+                return 'Abrimos ' . ($i === 1 ? 'amanhã' : "em {$i} dias") . ' às ' . self::hora($grade['abre']) . '.';
+            }
+        }
+        return '';
     }
 
     private static function gradeDoDia(int $diaIso): ?array

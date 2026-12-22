@@ -11,8 +11,9 @@ use Core\Loja;
 
 iniciarEndpoint('GET');
 
-responder([
-    'sucesso' => true,
-    'aberta'  => Loja::aceitaPedidos(),
-    'texto'   => Loja::status()['texto'],
-]);
+try {
+    responder(['sucesso' => true] + Loja::situacao());
+} catch (\Throwable $e) {
+    error_log('[loja] ' . $e->getMessage());
+    responder(['sucesso' => false, 'erro' => 'Erro ao consultar a loja.'], 500);
+}
