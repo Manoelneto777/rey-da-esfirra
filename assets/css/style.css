@@ -1748,9 +1748,6 @@ a.whatsapp-float {
 }
 
 /* ══════════════════════════════════════
-   BANNER LGPD / COOKIES
-══════════════════════════════════════ */
-/* ══════════════════════════════════════
    BANNER LGPD / COOKIES (Ajuste de camada)
 ══════════════════════════════════════ */
 .cookie-banner {
@@ -1812,7 +1809,7 @@ a.whatsapp-float {
 .btn-cookie-outline {
     background: transparent;
     color: #ffffff;
-    border: 1px solid #444;
+    border: 1px solid #a3a3a3;
     padding: 10px 24px;
     border-radius: 6px;
     font-weight: 600;
@@ -2241,3 +2238,69 @@ a.whatsapp-float:active,
   .chat-label { transition: opacity var(--dur-fast) var(--ease-standard), visibility 0s linear var(--dur-fast); }
   .navbar.scrolled ~ .chatbot-widget .chat-label { opacity: 0; visibility: hidden; }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   PRIVACIDADE
+══════════════════════════════════════════════════════════════ */
+.cookie-content a { color: #ffffff; text-decoration: underline; }
+.cookie-actions > button { flex: 1; min-width: 120px; }
+.banner-aberto .chat-label { display: none; }
+
+.mapa-aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 350px;
+  padding: 24px;
+  background: var(--ink-2);
+  text-align: center;
+}
+.mapa-aviso p { max-width: 320px; }
+.mapa-aviso a { padding: 10px; color: var(--red-dark); font-weight: 700; text-decoration: underline; }
+.mapa-card iframe { display: block; border: 0; }
+
+.form-nota { font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+.form-nota a { color: var(--red-dark); text-decoration: underline; }
+
+.footer-bottom { flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-inline: 28px; color: #ffffff; }
+.footer-legal { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.footer-legal a, .footer-legal button {
+  min-height: 44px;
+  color: inherit;
+  font-size: inherit;
+  line-height: 44px;
+  text-decoration: underline;
+}
+@media (max-width: 768px) {
+  .footer-bottom { flex-direction: column; align-items: flex-start; }
+}
+
+/* ── Página de texto (privacidade.html) ── */
+.doc-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  background: var(--red-brand);
+}
+.doc-voltar { min-height: 44px; color: #ffffff; font-weight: 700; line-height: 44px; white-space: nowrap; }
+.doc-topo :focus-visible { outline-color: #ffffff; }
+.doc { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+.doc h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 6vw, 2.8rem); line-height: 1.15; }
+.doc h2 { margin: 36px 0 10px; font-size: 1.3rem; line-height: 1.3; }
+.doc h3 { margin: 20px 0 6px; font-size: 1.05rem; }
+.doc p, .doc ul { margin-bottom: 12px; }
+.doc ul { padding-left: 22px; }
+.doc li { margin-bottom: 6px; }
+.doc a { color: var(--red-dark); text-decoration: underline; }
+.doc-data { color: var(--text-muted); font-size: 0.9rem; }
+.doc-resumo { margin: 24px 0; padding: 20px; border-radius: 12px; background: var(--ink-1); border: 1px solid var(--border-soft); }
+.doc-resumo h2 { margin-top: 0; }
+.doc-resumo ul { margin-bottom: 0; }
+.doc-tabela { overflow-x: auto; }
+.doc-tabela table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 0.9rem; }
+.doc-tabela th, .doc-tabela td { padding: 10px 12px; border: 1px solid var(--border-soft); text-align: left; vertical-align: top; }
+.doc-tabela th { background: var(--ink-1); }
