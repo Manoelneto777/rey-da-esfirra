@@ -184,6 +184,7 @@ const Pedido = (() => {
       })),
       forma_pagamento: pagamento,
       troco_para: troco,
+      total_visto: Number((Cart.getTotal() + Cart.getTaxa()).toFixed(2)),
     };
     payload.chave_envio = _chaveEnvio(payload);
 
@@ -207,6 +208,11 @@ const Pedido = (() => {
       link.focus();
     } catch (erro) {
       if (erro.codigo === "loja_fechada") Loja.atualizar();
+      if (erro.codigo === "total_mudou") {
+        Cart.atualizarProdutos(await Api.getProdutos().catch(() => []));
+        _renderizarResumo(Cart.getItens());
+        document.getElementById("resumoPedido")?.scrollIntoView({ block: "nearest" });
+      }
       // TypeError = o fetch nem completou: não sabemos se o pedido chegou.
       const semConexao = erro instanceof TypeError;
       UI.toast(

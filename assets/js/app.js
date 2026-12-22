@@ -187,6 +187,7 @@ const Cardapio = (() => {
   async function carregar() {
     try {
       todosProdutos = await Api.getProdutos();
+      Cart.atualizarProdutos(todosProdutos);
       renderizar(todosProdutos);
     } catch (err) {
       const grid = document.getElementById("produtosGrid");
@@ -406,6 +407,7 @@ const CartUI = (() => {
     const qtd = el.querySelector(".ci-qty");
     const mudou = qtd.textContent && qtd.textContent !== String(item.quantidade);
     qtd.textContent = item.quantidade;
+    el.querySelector(".ci-nome").textContent = item.nome;
     el.querySelector(".ci-preco").textContent = brl(item.preco * item.quantidade);
     if (mudou && _aberto())
       UI.animar(qtd, [{ transform: "scale(1.3)" }, { transform: "none" }], { duracao: 160 });

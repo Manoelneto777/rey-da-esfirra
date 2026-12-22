@@ -152,6 +152,17 @@ try {
     $taxa  = Pedido::taxaEntrega($subtotal);
     $total = round($subtotal + $taxa, 2);
 
+    // Um preço pode mudar no painel com o carrinho aberto: ninguém confirma um
+    // valor diferente do que viu na tela.
+    $visto = $body['total_visto'] ?? null;
+    if ((is_int($visto) || is_float($visto)) && abs($visto - $total) >= 0.01) {
+        responder([
+            'sucesso' => false,
+            'codigo'  => 'total_mudou',
+            'erro'    => 'Os preços foram atualizados e o total agora é ' . Loja::brl($total) . '. Confira e confirme de novo.',
+        ], 409);
+    }
+
     if ($troco !== null && $troco < $total) {
         responder([
             'sucesso' => false,

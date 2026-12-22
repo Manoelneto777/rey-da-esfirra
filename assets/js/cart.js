@@ -85,6 +85,21 @@ const Cart = (() => {
     _emitirAtualizacao();
   }
 
+  /** Aplica nome, preço e foto atuais do cardápio aos itens já escolhidos. */
+  function atualizarProdutos(produtos) {
+    const porId = new Map(produtos.map((p) => [Number(p.id), p]));
+    let mudou = false;
+    itens = itens.map((i) => {
+      const p = porId.get(i.produto_id);
+      if (!p || (p.nome === i.nome && p.preco === i.preco && p.imagem === i.imagem)) return i;
+      mudou = true;
+      return { ...i, nome: p.nome, preco: p.preco, imagem: p.imagem };
+    });
+    if (!mudou) return;
+    _salvar();
+    _emitirAtualizacao();
+  }
+
   /** Esvazia o carrinho. */
   function limpar() {
     itens = [];
@@ -125,5 +140,5 @@ const Cart = (() => {
   }
 
   // `sincronizar` é chamado por CartUI.init() quando a UI já está escutando.
-  return { sincronizar: _emitirAtualizacao, adicionar, alterarQuantidade, remover, limpar, getItens, getTotal, getTaxa, getFaltaMinimo, getTotalUnidades, REGRAS };
+  return { sincronizar: _emitirAtualizacao, adicionar, alterarQuantidade, remover, atualizarProdutos, limpar, getItens, getTotal, getTaxa, getFaltaMinimo, getTotalUnidades, REGRAS };
 })();
