@@ -19,6 +19,55 @@ function esc(s) {
     .replace(/'/g, "&#039;");
 }
 
+// ── Formatação de preço ──────────────────────────
+function brl(valor) {
+  return `R$ ${Number(valor).toFixed(2).replace(".", ",")}`;
+}
+
+// ── Camadas modais (carrinho e checkout) ─────────
+// Enquanto uma camada está aberta: o resto da página fica inerte (sem foco
+// nem clique), o scroll do fundo trava e Esc fecha. Só uma por vez.
+const Camada = (() => {
+  let ativa = null; // { el, aoFechar, inertes }
+
+  function abrir(el, { foco, aoFechar }) {
+    if (!el || ativa?.el === el) return;
+    if (ativa) ativa.aoFechar();
+
+    const livres = [el, document.getElementById("cartOverlay"), document.getElementById("toastContainer")];
+    const inertes = [...document.body.children].filter(
+      (filho) => !livres.includes(filho) && filho.tagName !== "SCRIPT" && !filho.inert,
+    );
+    inertes.forEach((filho) => { filho.inert = true; });
+
+    const barra = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.paddingRight = barra ? `${barra}px` : "";
+    document.body.classList.add("sem-scroll");
+
+    el.inert = false;
+    el.classList.add("open");
+    ativa = { el, aoFechar, inertes };
+    foco?.focus({ preventScroll: true });
+  }
+
+  function fechar(el, devolverFocoPara) {
+    if (!el || ativa?.el !== el) return;
+    ativa.inertes.forEach((filho) => { filho.inert = false; });
+    ativa = null;
+    el.classList.remove("open");
+    document.body.classList.remove("sem-scroll");
+    document.body.style.paddingRight = "";
+    devolverFocoPara?.focus({ preventScroll: true });
+    el.inert = true;
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && ativa) ativa.aoFechar();
+  });
+
+  return { abrir, fechar, temAtiva: () => ativa !== null };
+})();
+
 // ── Namespace UI (utilitários compartilhados) ────
 const UI = (() => {
   function toast(icon, mensagem, tipo = "info") {
@@ -72,10 +121,6 @@ const UI = (() => {
 
 // ── Cardápio ────────────────────────────────────
 const Cardapio = (() => {
-  const RATINGS = [
-    "4.9", "4.8", "4.7", "4.9", "4.8", "5.0", "4.7",
-    "4.6", "4.8", "4.9", "5.0", "4.7", "4.8",
-  ];
   let todosProdutos = [];
 
   async function carregar() {
@@ -105,7 +150,6 @@ const Cardapio = (() => {
     }
     produtos.forEach((p, i) => {
       const preco = parseFloat(p.preco).toFixed(2).replace(".", ",");
-      const rating = RATINGS[i % RATINGS.length];
       const card = document.createElement("div");
       card.className = "produto-card";
       card.style.animationDelay = `${i * 0.04}s`;
@@ -123,12 +167,12 @@ const Cardapio = (() => {
           <div class="produto-nome">${nome}</div>
           <div class="produto-desc">${desc}</div>
           <div class="produto-footer">
-            <span class="produto-rating">★ ${rating}</span>
             <button class="btn-add-cart">+ Adicionar</button>
           </div>
         </div>
       `;
       const btnAdd = card.querySelector(".btn-add-cart");
+      let timerAdd;
       btnAdd.addEventListener("click", () => {
         Cart.adicionar({
           produto_id: parseInt(p.id),
@@ -136,14 +180,12 @@ const Cardapio = (() => {
           preco: parseFloat(p.preco),
           imagem: p.imagem,
         });
-        const originalText = btnAdd.textContent;
         btnAdd.textContent = "✓ Adicionado";
-        btnAdd.style.background = "#28a745";
-        btnAdd.style.color = "#fff";
-        setTimeout(() => {
-          btnAdd.textContent = originalText;
-          btnAdd.style.background = "";
-          btnAdd.style.color = "";
+        btnAdd.classList.add("adicionado");
+        clearTimeout(timerAdd);
+        timerAdd = setTimeout(() => {
+          btnAdd.textContent = "+ Adicionar";
+          btnAdd.classList.remove("adicionado");
         }, 1500);
       });
       grid.appendChild(card);
@@ -167,7 +209,7 @@ const Cardapio = (() => {
             : todosProdutos.filter((p) => p.categoria === cat);
         renderizar(filtrados);
         document
-          .getElementById("cardapio")
+          .getElementById("categoriasScroll")
           ?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
   }
@@ -187,7 +229,7 @@ const CartUI = (() => {
     ?.addEventListener("click", _onItemClick);
 
   document.getElementById("cartFooter")?.addEventListener("click", (e) => {
-    const btnFinalizar = e.target.closest("#btnFinalizarPedido, #abrirModal");
+    const btnFinalizar = e.target.closest("#btnFinalizarPedido");
     if (btnFinalizar) {
       e.preventDefault();
       Pedido.abrirModal();
@@ -200,6 +242,9 @@ const CartUI = (() => {
       fechar();
     }
   });
+
+  // Mostra o carrinho salvo no localStorage após recarregar a página.
+  Cart.sincronizar();
 }
 
   // Lê data-acao / data-id do botão clicado e chama o Cart.
@@ -215,18 +260,35 @@ const CartUI = (() => {
   }
 
   function abrir() {
-    document.getElementById("cartSidebar")?.classList.add("open");
     document.getElementById("cartOverlay")?.classList.add("open");
+    Camada.abrir(document.getElementById("cartSidebar"), {
+      foco: document.getElementById("cartClose"),
+      aoFechar: fechar,
+    });
   }
 
   function fechar() {
-    document.getElementById("cartSidebar")?.classList.remove("open");
     document.getElementById("cartOverlay")?.classList.remove("open");
+    Camada.fechar(
+      document.getElementById("cartSidebar"),
+      document.getElementById("cartToggle"),
+    );
+  }
+
+  // A lista é recriada a cada mudança; devolve o foco ao mesmo botão.
+  function _restaurarFoco(acao, id) {
+    const alvo =
+      document.querySelector(`#cartItems [data-acao="${acao}"][data-id="${id}"]`) ||
+      document.getElementById("cartClose");
+    alvo?.focus({ preventScroll: true });
   }
 
   function _renderizar({ itens, total, unidades }) {
     const badge = document.getElementById("cartBadge");
     if (badge) badge.textContent = unidades;
+    document
+      .getElementById("cartToggle")
+      ?.setAttribute("aria-label", `Abrir carrinho, ${unidades} ${unidades === 1 ? "item" : "itens"}`);
 
     // 1. O Subtítulo do topo (Logo abaixo do título principal)
     const sub = document.getElementById("cartHeaderSub");
@@ -239,6 +301,11 @@ const CartUI = (() => {
     const itemsEl = document.getElementById("cartItems");
     const footerEl = document.getElementById("cartFooter");
     if (!itemsEl) return;
+
+    const focado = itemsEl.contains(document.activeElement)
+      ? { ...document.activeElement.dataset }
+      : null;
+    const rolagem = itemsEl.scrollTop;
 
     itemsEl.innerHTML = "";
 
@@ -261,6 +328,7 @@ const CartUI = (() => {
         ?.addEventListener("click", fechar);
 
       if (footerEl) footerEl.style.display = "none";
+      if (focado) document.getElementById("cartClose")?.focus({ preventScroll: true });
       return;
     }
 
@@ -276,76 +344,49 @@ const CartUI = (() => {
         </div>
         <div class="ci-info">
           <div class="ci-nome">${nome}</div>
-          <div class="ci-preco">R$ ${(item.preco * item.quantidade).toFixed(2).replace(".", ",")}</div>
+          <div class="ci-preco">${brl(item.preco * item.quantidade)}</div>
         </div>
         <div class="ci-controls">
-          <button class="ci-btn" data-acao="dec" data-id="${item.produto_id}" aria-label="Diminuir quantidade">−</button>
+          <button class="ci-btn" data-acao="dec" data-id="${item.produto_id}" aria-label="Diminuir quantidade de ${nome}">−</button>
           <span class="ci-qty">${item.quantidade}</span>
-          <button class="ci-btn" data-acao="inc" data-id="${item.produto_id}" aria-label="Aumentar quantidade">+</button>
-          <button class="ci-del" data-acao="del" data-id="${item.produto_id}" aria-label="Remover item">✕</button>
+          <button class="ci-btn" data-acao="inc" data-id="${item.produto_id}" aria-label="Aumentar quantidade de ${nome}">+</button>
+          <button class="ci-del" data-acao="del" data-id="${item.produto_id}" aria-label="Remover ${nome}">✕</button>
         </div>`;
 
       itemsEl.appendChild(el);
     });
 
-if (footerEl) {
+    if (footerEl) {
       footerEl.style.display = "block";
 
-      const taxa = total >= 60 ? 0 : 5;
+      const taxa = Cart.getTaxa();
+      const falta = Cart.getFaltaMinimo();
+      const { freteGratis, minimo } = Cart.REGRAS;
 
-      // Monta a estrutura em linhas organizadas usando flexbox inline
+      // Os cliques são tratados por delegação em init().
       footerEl.innerHTML = `
-        <div class="cart-resumo-container" style="padding: 10px 0; border-bottom: 1px dashed #e5e5e5; margin-bottom: 15px;">
-          
-          <div class="cart-frete-alerta" style="font-size: 0.85rem; color: #666; text-align: left; margin-bottom: 12px; font-style: italic;">
-            ${total >= 60 ? '🎉 Parabéns! Você ganhou <strong>Frete Grátis</strong>!' : '💡 <em>Frete grátis em pedidos acima de R$ 60!</em>'}
-          </div>
-
-          <div class="resumo-item-linha" style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem;">
-            <span style="color: #555;">Subtotal</span>
-            <strong style="color: #000; font-weight: 700;">R$ ${total.toFixed(2).replace(".", ",")}</strong>
-          </div>
-          
-          <div class="resumo-item-linha" style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem;">
-            <span style="color: #555;">Taxa de Entrega</span>
-            <span id="entregaValue">
-              ${taxa === 0 
-                ? '<strong style="color: var(--neon, #28a745); font-weight: 800 !important;">Grátis 🎉</strong>' 
-                : `<strong>R$ ${taxa.toFixed(2).replace(".", ",")}</strong>`}
-            </span>
-          </div>
-
+        <div class="cart-aviso">
+          ${taxa === 0
+            ? "🎉 Parabéns! Você ganhou <strong>frete grátis</strong>!"
+            : `💡 Frete grátis em pedidos a partir de ${brl(freteGratis)}`}
         </div>
-
-        <div class="cart-total-row" style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; margin-bottom: 15px;">
-          <span style="font-weight: 800; font-size: 1.1rem; color: var(--text-main, #000);">Total</span>
-          <span id="totalValue" style="font-weight: 900; font-size: 1.4rem; color: #e4002b;">R$ ${(total + taxa).toFixed(2).replace(".", ",")}</span>
+        <div class="resumo-item"><span>Subtotal</span><strong>${brl(total)}</strong></div>
+        <div class="resumo-item">
+          <span>Taxa de entrega</span>
+          ${taxa === 0 ? '<strong class="gratis">Grátis 🎉</strong>' : `<strong>${brl(taxa)}</strong>`}
         </div>
-
-        <button class="btn-finalizar" id="btnFinalizarPedido" style="display: block; width: 100%; padding: 14px; background: #e4002b; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer; margin-bottom: 12px;">
-          FINALIZAR PEDIDO &rarr;
-        </button>
-
-        <button type="button" class="btn-voltar-compras" id="btnVoltarCompras" style="display: block; width: 100%; text-align: center;">
-          &larr; Continuar Comprando
-        </button>
+        <div class="cart-total-row"><span>Total</span><span>${brl(total + taxa)}</span></div>
+        ${falta > 0
+          ? `<p class="cart-minimo" id="cartMinimo">Pedido mínimo de ${brl(minimo)}. Faltam <strong>${brl(falta)}</strong>.</p>`
+          : ""}
+        <button type="button" class="btn-finalizar" id="btnFinalizarPedido"
+          ${falta > 0 ? 'disabled aria-describedby="cartMinimo"' : ""}>Finalizar pedido &rarr;</button>
+        <button type="button" class="btn-voltar-compras" id="btnVoltarCompras">&larr; Continuar comprando</button>
       `;
-
-      // ── RE-VINCULAÇÃO DOS EVENTOS (Adicione exatamente estas linhas abaixo) ──
-      
-      // 1. Faz o botão Continuar Comprando voltar a fechar a barra lateral
-      document.getElementById("btnVoltarCompras")?.addEventListener("click", () => CartUI.fechar());
-      
-      // 2. Aciona o motor do arquivo pedido.js para abrir o modal de finalização na tela
-      document.getElementById("btnFinalizarPedido")?.addEventListener("click", () => {
-         if (typeof Pedido !== 'undefined' && Pedido.abrirModal) {
-             Pedido.abrirModal();
-         } else {
-             // Caso o script use outra função de inicialização ou abertura, chamamos o Init
-             Pedido.init();
-         }
-      });
     }
+
+    itemsEl.scrollTop = rolagem;
+    if (focado?.acao) _restaurarFoco(focado.acao, focado.id);
   }
 
   // ── O fechamento correto e o retorno do módulo ──
@@ -360,18 +401,30 @@ const Navbar = (() => {
     const navLinks = document.getElementById("navLinks");
     window.addEventListener(
       "scroll",
-      () => navbar?.classList.toggle("scrolled", window.scrollY > 20),
+      () => navbar?.classList.toggle("scrolled", window.scrollY > 50),
       { passive: true },
     );
-    hamburger?.addEventListener("click", () => {
-      const open = navLinks?.classList.toggle("nav-open");
-      if (hamburger) hamburger.textContent = open ? "✕" : "☰";
+    function alternarMenu(aberto) {
+      navLinks?.classList.toggle("nav-open", aberto);
+      if (!hamburger) return;
+      hamburger.textContent = aberto ? "✕" : "☰";
+      hamburger.setAttribute("aria-expanded", String(aberto));
+      hamburger.setAttribute("aria-label", aberto ? "Fechar menu" : "Abrir menu");
+    }
+    const menuAberto = () => navLinks?.classList.contains("nav-open");
+
+    hamburger?.addEventListener("click", () => alternarMenu(!menuAberto()));
+    navLinks?.addEventListener("click", (e) => {
+      if (e.target.closest(".nav-link")) alternarMenu(false);
     });
-    navLinks?.querySelectorAll(".nav-link").forEach((link) => {
-      link.addEventListener("click", () => {
-        navLinks.classList.remove("nav-open");
-        if (hamburger) hamburger.textContent = "☰";
-      });
+    document.addEventListener("click", (e) => {
+      if (menuAberto() && !navbar.contains(e.target)) alternarMenu(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && menuAberto()) {
+        alternarMenu(false);
+        hamburger?.focus();
+      }
     });
     document.querySelectorAll('a[href^="#"]').forEach((link) => {
       link.addEventListener("click", (e) => {
@@ -448,24 +501,9 @@ document.addEventListener("DOMContentLoaded", () => {
   UI.initScrollReveal();
 
   document
-    .getElementById("btnVoltarCompras")
-    ?.addEventListener("click", () => CartUI.fechar());
-
-  document
     .querySelector(".mapa-card")
     ?.addEventListener("click", () =>
       window.open("https://www.google.com/maps", "_blank", "noopener")
     ); 
 
-  // ── Motor da Navbar Mutante ──
-  const navbar = document.getElementById("navbar");
-  if (navbar) {
-      window.addEventListener("scroll", () => {
-          if (window.scrollY > 50) {
-              navbar.classList.add("scrolled");
-          } else {
-              navbar.classList.remove("scrolled");
-          }
-      });
-  }
 });

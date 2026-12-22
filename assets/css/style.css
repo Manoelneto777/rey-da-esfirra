@@ -4,8 +4,6 @@
    Fontes: Fraunces (display) + Plus Jakarta Sans (body)
 ═══════════════════════════════════════════════════════════ */
 
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
-
 /* ─── Paleta de Cores ─── */
 :root {
   /* Fundo Principal - Branco e Tons Claros */
@@ -37,6 +35,15 @@
   /* Sombras Leves */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
   --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.2);
+
+  /* Estados (texto legível sobre branco, contraste ≥ 4.5:1) */
+  --success: #15803d;
+
+  /* Movimento */
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ─── Reset Base ─── */
@@ -95,7 +102,7 @@ button {
   font-weight: 800;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--red-brand);
+  color: var(--red-dark);
   background: var(--red-light);
   padding: 6px 16px;
   border-radius: 100px;
@@ -233,6 +240,8 @@ button {
   gap: 10px;
 }
 .logo-icon {
+  flex-shrink: 0;
+  overflow: hidden;
   width: 40px;
   height: 40px;
   background: #ffffff;
@@ -249,6 +258,7 @@ button {
   font-size: 1.25rem;
   font-weight: 800;
   color: #ffffff;
+  white-space: nowrap;
 }
 .logo-text span {
   color: var(--gold);
@@ -294,7 +304,7 @@ button {
 }
 .cart-btn:hover {
   background: var(--gold);
-  color: #ffffff;
+  color: var(--text-main);
 }
 .cart-badge {
   background: var(--red-brand);
@@ -308,7 +318,9 @@ button {
   display: none;
   font-size: 1.5rem;
   color: #ffffff;
-  padding: 6px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
 }
 
 
@@ -714,6 +726,9 @@ button {
   animation: spin 0.8s linear infinite;
   margin: 0 auto;
 }
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 
 .loading-state {
   grid-column: 1/-1;
@@ -1040,7 +1055,7 @@ button {
 }
 
 .info-item:last-child strong {
-    color: #25d366 !important;
+    color: var(--success) !important;
 }
 
 /* O Mapa */
@@ -1109,7 +1124,7 @@ button {
   text-transform: uppercase;
   font-weight: 800;
   margin-bottom: 24px;
-  color: var(--gold);
+  color: #ffffff;
 }
 .footer-link {
   display: block;
@@ -1180,8 +1195,9 @@ button {
   color: var(--text-main);
 }
 .cart-close, .modal-close {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   background: #e0e0e0;
   border-radius: 50%;
   display: flex;
@@ -1226,9 +1242,10 @@ button {
   pointer-events: auto !important;
 }
 .cart-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   padding: 16px;
   background: #ffffff;
   border-radius: 12px;
@@ -1244,6 +1261,13 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  grid-row: span 2;
+}
+.ci-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .ci-nome {
   font-weight: 800;
@@ -1258,12 +1282,20 @@ button {
 .ci-controls {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+}
+.ci-qty {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 700;
+}
+.ci-del {
+  margin-left: auto;
 }
 .ci-btn,
 .ci-del {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: 6px;
   background: var(--ink-2);
   display: flex;
@@ -1294,7 +1326,7 @@ button {
   justify-content: space-between;
   font-size: 1.2rem;
   font-weight: 800;
-  margin: 16px 0 24px;
+  margin: 8px 0 16px;
   padding-top: 16px;
   border-top: 1px solid var(--border-soft);
   color: var(--text-main);
@@ -1460,7 +1492,6 @@ a.whatsapp-float:hover {
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15) !important;
     border: 1px solid #eee !important;
     white-space: nowrap !important;
-    display: block !important;
 }
 
 .chatbot-toggle:hover {
@@ -1472,9 +1503,10 @@ a.whatsapp-float:hover {
   position: absolute;
   bottom: 80px;
   right: 0;
-  width: 420px !important; /* Força bruta para garantir a largura */
-  height: 600px !important; /* Força bruta para garantir a altura */
-  max-height: 80vh;
+  /* Nunca passa da tela: 32px = margens laterais; 120px = botão + respiros */
+  width: min(420px, calc(100vw - 32px));
+  height: min(650px, calc(100vh - 120px));
+  height: min(650px, calc(100dvh - 120px));
   background: #ffffff;
   border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
@@ -1492,16 +1524,6 @@ a.whatsapp-float:hover {
   transform: translateY(0);
   pointer-events: all;
 }
-
-/* Proteção para Celulares (Smartphones) */
-@media (max-width: 768px) {
-  .chatbot-window {
-    width: calc(100vw - 40px); /* Quase a tela toda, com margem de 20px de cada lado */
-    height: 75vh;
-    right: 20px; /* Alinha certinho no mobile */
-  }
-}
-
 
 /* 1. A moldura branca que separa o chat do site */
 .chatbot-window {
@@ -1621,6 +1643,9 @@ a.whatsapp-float:hover {
   padding: 12px 20px;
   color: var(--text-main);
   outline: none;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 1rem; /* abaixo de 16px o iOS dá zoom ao focar */
 }
 .chat-input:focus {
   border-color: var(--red-brand);
@@ -1628,6 +1653,7 @@ a.whatsapp-float:hover {
 .chat-send {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   background: var(--red-brand);
   color: #ffffff;
   border-radius: 50%;
@@ -1675,11 +1701,6 @@ a.whatsapp-float:hover {
   }
   .cart-sidebar {
     width: 100%;
-  }
-  .chatbot-window {
-    width: calc(100vw - 48px);
-    bottom: 80px;
-    right: 0;
   }
 }
 /* ══════════════════════════════════════════════════
@@ -1864,30 +1885,25 @@ a.whatsapp-float:hover {
     margin-bottom: 25px !important;
 }
 
-/* Esconde o balão quando o chat estiver aberto */
-#chatbotWindow.open ~ .chat-label {
-  display: none;
+/* Esconde o balão quando o chat estiver aberto (classe posta por chatbot.js) */
+.chatbot-widget.aberto .chat-label {
+  display: none !important;
 }
 
-/* Torna a janela do chatbot "atravessável" pelo mouse quando estiver fechada */
+/* Fechada: fora do alcance de clique, teclado e leitor de tela.
+   O atraso na visibility deixa a animação de saída terminar. */
 #chatbotWindow {
-  pointer-events: none !important;
-  visibility: hidden; /* Garante que o navegador não processe a caixa invisível */
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    visibility 0s linear var(--dur-base);
 }
-
-/* Devolve a solidez e a visibilidade à janela APENAS quando ela for aberta (classe .open) */
 #chatbotWindow.open {
-  pointer-events: auto !important;
+  pointer-events: auto;
   visibility: visible;
-}
-
-/* CHATBOT - Overrides isolados */
-#chatbotWindow.chatbot-window,
-#chatbotWindow .chatbot-window,
-#chatbotWindow {
-  width: 420px !important;  /* Aumentamos a largura aqui */
-  height: 650px !important; /* Aumentamos a altura aqui */
-  max-height: 85vh !important; /* Trava de segurança para telas pequenas */
+  transition-delay: 0s;
 }
 
 /* Mensagens */
@@ -1958,6 +1974,7 @@ a.whatsapp-float:hover {
 }
 
 #chatbotWindow .msg-btn {
+  min-height: 44px;
   flex: 0 0 auto !important; /* Impede o botão de esticar ou encolher sozinho */
   margin: 0 !important; 
   transform: none !important; /* Trava animações que causam tremulação */
@@ -1969,12 +1986,9 @@ a.whatsapp-float:hover {
    (bloco acrescentado ao final — não altera nada acima)
 ══════════════════════════════════════════════════════════════ */
 
-/* 1) Tokens que eram USADOS mas nunca definidos.
-   --neon: verde do "Grátis 🎉" (carrinho/pedido)
-   --secondary: destaque das respostas via IA (chatbot) */
+/* 1) --secondary: destaque das respostas via IA (chatbot) */
 :root {
-  --neon: #22c55e;
-  --secondary: #e67e22;
+  --secondary: #b45309;
 }
 
 /* 2) Hero agora tem texto (h1 + subtítulo + CTA) sobre o vídeo.
@@ -2005,9 +2019,19 @@ a.whatsapp-float:hover {
 /* 3) Acessibilidade: foco visível por teclado (antes havia outline:none).
    :focus-visible só aparece na navegação por teclado, não no clique. */
 :focus-visible {
-  outline: 3px solid var(--gold-bright);
+  outline: 3px solid var(--text-main);
   outline-offset: 2px;
   border-radius: 6px;
+}
+
+/* Sobre fundos escuros ou vermelhos, o foco precisa ser claro */
+.navbar :focus-visible,
+.footer :focus-visible,
+.cookie-banner :focus-visible {
+  outline-color: #ffffff;
+}
+.navbar .cart-btn:focus-visible {
+  outline-color: var(--gold-bright);
 }
 
 /* 4) Ícones sociais agora são SVG inline (Font Awesome foi removido) */
@@ -2029,21 +2053,6 @@ a.whatsapp-float:hover {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* Melhora o espaçamento e o visual do rodapé do carrinho */
-#cartFooter p, .cart-total {
-  display: flex;
-  justify-content: space-between; /* Empurra o nome para a esquerda e o valor para a direita */
-  align-items: center;
-  margin-bottom: 10px;
-  font-size: 0.95rem;
-}
-
-/* Destaca os valores renderizados pelo JS */
-#subtotalValue, #entregaValue {
-  font-weight: 700;
-  color: var(--text-main);
 }
 
 /* ══════════════════════════════════════
@@ -2132,23 +2141,10 @@ a.whatsapp-float:hover {
     }
     .cookie-actions {
         width: 100%;
-        flex-direction: column;
     }
     .btn-cookie, .btn-cookie-outline {
         width: 100%;
     }
-}
-
-/* Elevação dos botões do cardápio ao passar o mouse */
-.produtos-grid .btn, 
-.produtos-grid button {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.produtos-grid .btn:hover, 
-.produtos-grid button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
 }
 
 /* Animação de flutuação para a imagem de destaque */
@@ -2258,7 +2254,7 @@ a.whatsapp-float:hover {
     -webkit-backdrop-filter: none !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 0 !important;
+    padding: 0 20px !important;
     display: block;
     text-align: center;
 }
@@ -2274,3 +2270,211 @@ a.whatsapp-float:hover {
     font-weight: 600;
 }
 
+/* ══════════════════════════════════════════════════════════════
+   FASE 1 — estados que o JS usa e que não tinham estilo
+══════════════════════════════════════════════════════════════ */
+
+/* Atributo hidden vence os display:flex dos componentes */
+[hidden] { display: none !important; }
+
+/* Trava o scroll do fundo com carrinho/checkout aberto (Camada, em app.js) */
+body.sem-scroll { overflow: hidden; }
+
+/* As âncoras param abaixo da navbar fixa */
+#cardapio, #categoriasScroll { scroll-margin-top: 96px; }
+
+/* Áreas de toque de pelo menos 44px */
+.cat-pill, .btn-add-cart, .btn-cookie, .btn-cookie-outline, .footer-link { min-height: 44px; }
+
+/* ── Toasts ── */
+.toast-container {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  z-index: 10000000; /* acima do modal */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #1f2937;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: var(--shadow-lg);
+  animation: toast-in var(--dur-base) var(--ease-out);
+}
+.toast.error { background: var(--red-dark); }
+.toast.success { background: var(--success); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-16px); }
+}
+
+/* ── "Digitando..." do chat ── */
+.typing-indicator {
+  align-self: flex-start;
+  display: flex;
+  gap: 5px;
+  padding: 14px 16px;
+  background: var(--ink-1);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px 12px 12px 4px;
+}
+.typing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  animation: typing 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+
+/* ── Botão "Adicionado" ── */
+.btn-add-cart.adicionado,
+.btn-add-cart.adicionado:hover {
+  background: var(--success);
+  color: #ffffff;
+}
+
+/* ── Resumo do carrinho e do checkout ── */
+.resumo-box {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--ink-1);
+  border: 1px solid var(--border-soft);
+}
+.resumo-item, .resumo-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+}
+.resumo-item strong, .resumo-total span:last-child { white-space: nowrap; }
+.resumo-total {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.resumo-total span:last-child { color: var(--red-brand); }
+.gratis { color: var(--success); }
+
+.cart-aviso {
+  margin-bottom: 12px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.cart-minimo {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff4d6;
+  font-size: 0.9rem;
+}
+.btn-finalizar {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--red-brand);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.btn-finalizar:disabled {
+  background: #d4d4d4 !important;
+  color: #525252;
+  transform: none !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+/* ── Erros do formulário e confirmação do pedido ── */
+.form-field [aria-invalid="true"] { border-color: var(--red-brand); }
+.form-erro {
+  color: var(--red-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.form-erro:empty { display: none; }
+
+.pedido-sucesso { align-items: center; text-align: center; }
+.sucesso-icone {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #ffffff;
+  font-size: 2rem;
+  line-height: 64px;
+}
+.sucesso-dica { color: var(--text-muted); font-size: 0.95rem; }
+.btn-whatsapp { background: var(--success); color: #ffffff; }
+.pedido-sucesso .btn-voltar-compras { margin-top: 0; }
+
+/* ── Navbar e menu no celular ── */
+@media (max-width: 768px) {
+  .navbar, .navbar.scrolled { padding: 10px 12px 0; }
+  .nav-inner, .navbar.scrolled .nav-inner {
+    position: relative;
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .logo-text { font-size: 1.1rem; }
+  .nav-right { gap: 4px; }
+  .cart-btn { height: 44px; padding: 0 14px; }
+  .cart-btn-text { display: none; }
+
+  .nav-links {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 20px;
+    background: var(--red-brand);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out),
+      visibility 0s linear var(--dur-fast);
+  }
+  .nav-links.nav-open {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .nav-link { display: block; padding: 12px 16px; }
+
+  .chatbot-widget { right: 16px !important; }
+  a.whatsapp-float { right: 16px; }
+  .cart-header { padding: 16px 20px; }
+  .cart-footer { padding: 16px 20px; }
+}

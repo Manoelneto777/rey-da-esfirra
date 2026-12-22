@@ -8,6 +8,9 @@
 const Cart = (() => {
   const STORAGE_KEY = 'rei_esfirra_cart';
 
+  // Espelho das regras de backend/Models/Pedido.php (o servidor é quem decide).
+  const REGRAS = { taxa: 5, freteGratis: 60, minimo: 25, maxQuantidade: 99 };
+
   // ── Estado interno ──────────────────────────────
   let itens = _carregar();
 
@@ -42,7 +45,7 @@ const Cart = (() => {
     const idx = itens.findIndex(i => i.produto_id === produto.produto_id);
 
     if (idx >= 0) {
-      itens[idx].quantidade += quantidade;
+      itens[idx].quantidade = Math.min(itens[idx].quantidade + quantidade, REGRAS.maxQuantidade);
     } else {
       itens.push({
         produto_id: produto.produto_id,
@@ -65,7 +68,7 @@ const Cart = (() => {
     const idx = itens.findIndex(i => i.produto_id === produto_id);
     if (idx < 0) return;
 
-    itens[idx].quantidade += delta;
+    itens[idx].quantidade = Math.min(itens[idx].quantidade + delta, REGRAS.maxQuantidade);
 
     if (itens[idx].quantidade <= 0) {
       itens.splice(idx, 1);
@@ -99,6 +102,16 @@ const Cart = (() => {
     return itens.reduce((acc, i) => acc + i.preco * i.quantidade, 0);
   }
 
+  /** Taxa de entrega para o subtotal atual. */
+  function getTaxa() {
+    return getTotal() >= REGRAS.freteGratis ? 0 : REGRAS.taxa;
+  }
+
+  /** Quanto falta (em R$) para atingir o pedido mínimo; 0 se já atingiu. */
+  function getFaltaMinimo() {
+    return Math.max(0, REGRAS.minimo - getTotal());
+  }
+
   /** Retorna a quantidade total de unidades no carrinho. */
   function getTotalUnidades() {
     return itens.reduce((acc, i) => acc + i.quantidade, 0);
@@ -111,8 +124,6 @@ const Cart = (() => {
     }));
   }
 
-  // Emite imediatamente ao carregar para sincronizar a UI
-  document.addEventListener('DOMContentLoaded', _emitirAtualizacao);
-
-  return { adicionar, alterarQuantidade, remover, limpar, getItens, getTotal, getTotalUnidades };
+  // `sincronizar` é chamado por CartUI.init() quando a UI já está escutando.
+  return { sincronizar: _emitirAtualizacao, adicionar, alterarQuantidade, remover, limpar, getItens, getTotal, getTaxa, getFaltaMinimo, getTotalUnidades, REGRAS };
 })();

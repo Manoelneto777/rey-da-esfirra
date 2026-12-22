@@ -4,32 +4,38 @@
  *  - Renderizar o resumo do pedido no modal
  *  - Validar o formulário no frontend
  *  - Enviar o pedido ao backend via Api.postPedido()
- *  - Gerar e abrir link do WhatsApp após salvar
+ *  - Mostrar a confirmação com o link do WhatsApp após salvar
 
  */
 
 const Pedido = (() => {
   const WHATSAPP_NUM = "5538991415141";
 
+  const CAMPOS = {
+    nome: "pedidoNome",
+    telefone: "pedidoTelefone",
+    endereco: "pedidoEndereco",
+  };
+
   // ── Inicialização ───────────────────────────────
   function init() {
-    const btnAbrir = document.getElementById("abrirModal");
-    const btnFechar = document.getElementById("fecharModal");
-    const btnEnviar = document.getElementById("btnEnviarPedido");
     const overlay = document.getElementById("modalOverlay");
 
-    btnAbrir?.addEventListener("click", _abrirModal);
-    btnFechar?.addEventListener("click", _fecharModal);
-    btnEnviar?.addEventListener("click", _enviar);
+    document.getElementById("fecharModal")?.addEventListener("click", _fecharModal);
+    document.getElementById("btnSucessoFechar")?.addEventListener("click", _fecharModal);
+    document.getElementById("pedidoForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      _enviar();
+    });
 
-    // Fechar clicando fora do modal
+    // Fechar clicando fora do modal (Esc é tratado por Camada, em app.js)
     overlay?.addEventListener("click", (e) => {
       if (e.target === overlay) _fecharModal();
     });
 
-    // Fechar com ESC
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") _fecharModal();
+    // Limpa o erro assim que o cliente corrige o campo
+    Object.values(CAMPOS).forEach((id) => {
+      document.getElementById(id)?.addEventListener("input", () => _marcarErro(id, ""));
     });
 
     // Máscara de telefone
@@ -47,18 +53,33 @@ const Pedido = (() => {
       return;
     }
 
-    // Fecha o carrinho antes de abrir o modal
-    document.getElementById("cartSidebar")?.classList.remove("open");
-    document.getElementById("cartOverlay")?.classList.remove("open");
+    const falta = Cart.getFaltaMinimo();
+    if (falta > 0) {
+      UI.toast("⚠️", `Faltam ${brl(falta)} para o pedido mínimo de ${brl(Cart.REGRAS.minimo)}.`, "error");
+      return;
+    }
 
-    // Renderiza o resumo e abre o modal
+    CartUI.fechar();
     _renderizarResumo(itens);
-    document.getElementById("modalOverlay")?.classList.add("open");
-    document.getElementById("pedidoNome")?.focus();
+    _mostrarSucesso(false);
+    Camada.abrir(document.getElementById("modalOverlay"), {
+      foco: document.getElementById("pedidoNome"),
+      aoFechar: _fecharModal,
+    });
   }
 
   function _fecharModal() {
-    document.getElementById("modalOverlay")?.classList.remove("open");
+    Camada.fechar(
+      document.getElementById("modalOverlay"),
+      document.getElementById("cartToggle"),
+    );
+  }
+
+  /** Alterna o modal entre o formulário e a confirmação. */
+  function _mostrarSucesso(sucesso) {
+    document.getElementById("pedidoForm").hidden = sucesso;
+    document.getElementById("pedidoSucesso").hidden = !sucesso;
+    document.getElementById("modalTitulo").textContent = sucesso ? "Pedido recebido" : "Concluir Pedido";
   }
 
   function _renderizarResumo(itens) {
@@ -66,7 +87,7 @@ const Pedido = (() => {
     if (!container) return;
 
     const total = Cart.getTotal();
-    const taxa = total >= 60 ? 0 : 5;
+    const taxa = Cart.getTaxa();
 
     // createElement + textContent: sem risco de XSS.
     container.innerHTML = "";
@@ -79,7 +100,7 @@ const Pedido = (() => {
       desc.textContent = `${item.nome} ×${item.quantidade}`;
 
       const valor = document.createElement("strong");
-      valor.textContent = `R$ ${(item.preco * item.quantidade).toFixed(2).replace(".", ",")}`;
+      valor.textContent = brl(item.preco * item.quantidade);
 
       row.appendChild(desc);
       row.appendChild(valor);
@@ -91,17 +112,12 @@ const Pedido = (() => {
     rowTaxa.className = "resumo-item";
     const lblTaxa = document.createElement("span");
     lblTaxa.textContent = "Taxa de entrega";
-    const valTaxa = document.createElement("span");
-    valTaxa.style.color = taxa === 0 ? "var(--neon)" : "";
-    valTaxa.textContent = taxa === 0 ? "Grátis 🎉" : `R$ ${taxa.toFixed(2).replace(".", ",")}`;
+    const valTaxa = document.createElement("strong");
+    valTaxa.classList.toggle("gratis", taxa === 0);
+    valTaxa.textContent = taxa === 0 ? "Grátis 🎉" : brl(taxa);
     rowTaxa.appendChild(lblTaxa);
     rowTaxa.appendChild(valTaxa);
     container.appendChild(rowTaxa);
-
-    // Divisor
-    const hr = document.createElement("hr");
-    hr.style.cssText = "border:none;border-top:1px solid var(--border-soft);margin:8px 0";
-    container.appendChild(hr);
 
     // Total
     const rowTotal = document.createElement("div");
@@ -109,7 +125,7 @@ const Pedido = (() => {
     const lblTotal = document.createElement("span");
     lblTotal.textContent = "Total do pedido";
     const valTotal = document.createElement("span");
-    valTotal.textContent = `R$ ${(total + taxa).toFixed(2).replace(".", ",")}`;
+    valTotal.textContent = brl(total + taxa);
     rowTotal.appendChild(lblTotal);
     rowTotal.appendChild(valTotal);
     container.appendChild(rowTotal);
@@ -122,10 +138,12 @@ const Pedido = (() => {
     const endereco = document.getElementById("pedidoEndereco")?.value.trim() ?? "";
     const observacoes = document.getElementById("pedidoObs")?.value.trim() ?? "";
 
-    // Validação frontend
+    // Validação frontend: erro ao lado do campo e foco no primeiro inválido
     const erros = _validar({ nome, telefone, endereco });
-    if (erros.length) {
-      UI.toast("⚠️", erros[0], "error");
+    Object.entries(CAMPOS).forEach(([campo, id]) => _marcarErro(id, erros[campo] || ""));
+    const primeiro = Object.keys(CAMPOS).find((campo) => erros[campo]);
+    if (primeiro) {
+      document.getElementById(CAMPOS[primeiro])?.focus();
       return;
     }
 
@@ -135,20 +153,14 @@ const Pedido = (() => {
       return;
     }
 
-    const subtotal = Cart.getTotal();
-    const taxa = subtotal >= 60 ? 0 : 5;
-    const total = subtotal + taxa;
-
     const payload = {
       nome_cliente: nome,
       telefone,
       endereco,
       observacoes,
-      total,
       itens: itens.map((i) => ({
         produto_id: i.produto_id,
         quantidade: i.quantidade,
-        preco: i.preco,
       })),
     };
 
@@ -158,18 +170,17 @@ const Pedido = (() => {
     try {
       const resp = await Api.postPedido(payload);
 
-      // Pedido salvo — limpar carrinho e fechar modal
+      // Pedido salvo. O link é clicado pelo cliente (abrir sozinho depois do
+      // fetch seria barrado como pop-up) e usa os valores do servidor.
+      const link = document.getElementById("linkWhatsApp");
+      link.href = _linkWhatsApp({ nome, telefone, endereco, observacoes, ...resp });
+      document.getElementById("sucessoNumero").textContent = `#${resp.pedido_id}`;
+      document.getElementById("sucessoTotal").textContent = brl(resp.total);
+
       Cart.limpar();
-      _fecharModal();
       _limparFormulario();
-
-      UI.toast("🎉", `Pedido #${resp.pedido_id} confirmado!`, "success");
-
-      // Abrir WhatsApp após breve delay
-      setTimeout(
-        () => _abrirWhatsApp({ nome, telefone, endereco, observacoes, itens, total }),
-        800,
-      );
+      _mostrarSucesso(true);
+      link.focus();
     } catch (erro) {
       UI.toast("❌", erro.message || "Erro ao enviar pedido.", "error");
     } finally {
@@ -178,43 +189,50 @@ const Pedido = (() => {
   }
 
   // ── WhatsApp ────────────────────────────────────
-  function _abrirWhatsApp({ nome, telefone, endereco, observacoes, itens, total }) {
+  function _linkWhatsApp({ pedido_id, nome, telefone, endereco, observacoes, itens, taxa, total }) {
     const linhasItens = itens
       .map(
         (i) =>
-          `• ${i.nome} ×${i.quantidade} — R$ ${(i.preco * i.quantidade).toFixed(2).replace(".", ",")}`,
+          `• ${i.nome} ×${i.quantidade} — ${brl(i.preco * i.quantidade)}`,
       )
       .join("\n");
 
     const msg = [
-      "🥙 *NOVO PEDIDO — Rey da Esfirra*",
+      `🥙 *PEDIDO #${pedido_id} — Rey da Esfirra*`,
       "",
       `👤 *Cliente:* ${nome}`,
       `📞 *Telefone:* ${telefone}`,
       `📍 *Endereço:* ${endereco}`,
-      observacoes ? `📝 *Obs:* ${observacoes}` : "",
+      observacoes ? `📝 *Obs:* ${observacoes}` : null,
       "",
       "🛒 *Itens:*",
       linhasItens,
       "",
-      `💰 *Total:* R$ ${total.toFixed(2).replace(".", ",")}`,
+      `🛵 *Entrega:* ${taxa === 0 ? "Grátis" : brl(taxa)}`,
+      `💰 *Total:* ${brl(total)}`,
     ]
-      .filter((l) => l !== null && l !== undefined && !(l === "" && !observacoes))
+      .filter((l) => l !== null)
       .join("\n");
 
-    const url = `https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+    return `https://wa.me/${WHATSAPP_NUM}?text=${encodeURIComponent(msg)}`;
   }
 
   // ── Helpers ─────────────────────────────────────
   function _validar({ nome, telefone, endereco }) {
-    const erros = [];
-    if (!nome) erros.push("Informe seu nome completo.");
-    if (!telefone) erros.push("Informe seu WhatsApp.");
-    if (!endereco) erros.push("Informe o endereço de entrega.");
-    if (telefone && telefone.replace(/\D/g, "").length < 10)
-      erros.push("Telefone inválido.");
+    const erros = {};
+    if (!nome) erros.nome = "Informe seu nome completo.";
+    if (!telefone) erros.telefone = "Informe seu WhatsApp.";
+    else if (telefone.replace(/\D/g, "").length < 10)
+      erros.telefone = "Informe o número com DDD.";
+    if (!endereco) erros.endereco = "Informe o endereço de entrega.";
     return erros;
+  }
+
+  function _marcarErro(id, mensagem) {
+    const campo = document.getElementById(id);
+    const aviso = document.getElementById(`${id}Erro`);
+    if (campo) campo.setAttribute("aria-invalid", String(Boolean(mensagem)));
+    if (aviso) aviso.textContent = mensagem;
   }
 
   function _mascaraTelefone(e) {
@@ -237,7 +255,7 @@ const Pedido = (() => {
   function _setBtnLoading(btn, loading) {
     if (!btn) return;
     btn.disabled = loading;
-    btn.textContent = loading ? "Enviando..." : "🚀 Confirmar Pedido";
+    btn.textContent = loading ? "Enviando..." : "Confirmar pedido";
   }
 
   return {

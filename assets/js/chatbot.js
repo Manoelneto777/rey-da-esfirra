@@ -46,12 +46,24 @@ const Reibot = (() => {
         _enviar();
       }
     });
+
+    // Esc fecha o chat, salvo se o carrinho ou o checkout estiver por cima.
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !chatAberto || Camada.temAtiva()) return;
+      _toggle();
+      document.getElementById("chatbotToggle")?.focus();
+    });
   }
 
   function _toggle() {
     chatAberto = !chatAberto;
 
     document.getElementById("chatbotWindow")?.classList.toggle("open", chatAberto);
+    document.getElementById("chatbotWidget")?.classList.toggle("aberto", chatAberto);
+
+    const botao = document.getElementById("chatbotToggle");
+    botao?.setAttribute("aria-expanded", String(chatAberto));
+    botao?.setAttribute("aria-label", chatAberto ? "Fechar chat" : "Abrir chat");
 
     const iconOpen = document.getElementById("chatIconOpen");
     const iconClose = document.getElementById("chatIconClose");
@@ -160,7 +172,7 @@ const Reibot = (() => {
     el.className = "msg bot";
 
     if (isAi) {
-      el.style.borderLeft = "3px solid var(--secondary, #E67E22)";
+      el.style.borderLeft = "3px solid var(--secondary)";
     }
 
     // innerHTML é usado porque queremos markdown mínimo, mas o conteúdo
@@ -187,7 +199,7 @@ const Reibot = (() => {
     if (isAi) {
       const badge = document.createElement("span");
       badge.style.cssText =
-        "font-size:0.68rem;color:var(--secondary,#E67E22);margin-left:4px;opacity:0.8";
+        "font-size:0.68rem;color:var(--secondary);margin-left:4px";
       badge.textContent = "✨ via IA";
       el.appendChild(badge);
     }
@@ -196,6 +208,7 @@ const Reibot = (() => {
   function _mostrarTyping() {
     const el = document.createElement("div");
     el.className = "typing-indicator";
+    el.setAttribute("aria-label", "Rey Bot está digitando");
     el.id = "chatTyping";
 
     for (let i = 0; i < 3; i++) {
