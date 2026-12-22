@@ -18,7 +18,7 @@ class Pedido extends Model
     // mas quem decide é sempre o servidor.
     // Bairros atendidos e a taxa de cada um; fora deles o site não aceita pedidos.
     public const BAIRROS        = ['Capoeiruçu' => 5.00, 'Centro' => 8.00, 'Vilinha' => 8.00];
-    public const FRETE_GRATIS   = 60.00; // subtotal a partir do qual não há taxa
+    public const FRETE_GRATIS   = 50.00; // subtotal a partir do qual não há taxa
     public const PEDIDO_MINIMO  = 25.00; // sobre o subtotal, sem a taxa
     public const MAX_QUANTIDADE = 99;    // por item
     public const MAX_ITENS      = 50;    // linhas diferentes no pedido

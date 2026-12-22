@@ -10,7 +10,7 @@ const Cart = (() => {
 
   // Espelho das regras de backend/Models/Pedido.php (o servidor é quem decide).
   // As taxas por bairro vêm de backend/loja.php.
-  const REGRAS = { freteGratis: 60, minimo: 25, maxQuantidade: 99 };
+  const REGRAS = { freteGratis: 50, minimo: 25, maxQuantidade: 99 };
 
   // ── Estado interno ──────────────────────────────
   let itens = _carregar();
